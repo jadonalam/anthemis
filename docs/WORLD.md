@@ -1,12 +1,12 @@
-# Anthemis
+# Anthemis — the world simulation
 
 An agent-based life simulation that runs 5,000 people through full lifetimes on a pixel-art world, then reports which personality traits actually predicted which outcomes.
 
 It exists to answer a question — *which trait leads to the most successful life?* — and to demonstrate why that question is harder than it looks.
 
-![The globe](docs/globe.png)
+![The globe](world-globe.png)
 
-**[Live demo](https://jadonalam.github.io/anthemis/)** — live once GitHub Pages is enabled
+**[Live demo](https://jadonalam.github.io/anthemis/world/)** — live once GitHub Pages is enabled
 
 ---
 
@@ -28,7 +28,7 @@ Spin the globe, click a landmass, click a person. You get everything that ever h
 
 Lives end. New ones begin. The simulation keeps a permanent archive of completed lives and correlates traits against outcomes across all of them.
 
-![A region](docs/region.png)
+![A region](world-region.png)
 
 ## What it currently reports
 
@@ -64,7 +64,7 @@ So the assumptions are exposed. The RULES tab has seven sliders:
 
 Set *Personality → earnings* to zero, start a new world, and conscientiousness stops predicting wealth entirely. The model's value is in watching the answer move as you argue with its premises — not in the answer itself.
 
-See [docs/MODEL.md](docs/MODEL.md) for the mechanics.
+See [MODEL-WORLD.md](MODEL-WORLD.md) for the mechanics.
 
 ## Running it
 
@@ -73,7 +73,7 @@ It's one self-contained HTML file with no build step and no dependencies.
 ```bash
 git clone https://github.com/jadonalam/anthemis.git
 cd anthemis
-open index.html          # or: python3 -m http.server 8000
+open world/index.html          # or: python3 -m http.server 8000
 ```
 
 The only external resource is the Google Fonts stylesheet; it degrades to system fonts offline.
@@ -97,4 +97,4 @@ The included workflow publishes to GitHub Pages on every push to `main`. Enable 
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](../LICENSE).

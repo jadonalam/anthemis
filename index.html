@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ellis — five thousand American lives</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#070B14;
+  --deep:#0C1322;
+  --panel:#111A2C;
+  --edge:#1F2E48;
+  --edge-hi:#2E4467;
+  --bone:#E7DFCD;
+  --bone-dim:#8B93A6;
+  --amber:#E8B33C;
+  --cyan:#6FA8CE;
+  --rust:#C9563F;
+  --moss:#7EB36A;
+  --violet:#9B7BC4;
+  --ui:"Silkscreen","Courier New",monospace;
+  --prose:"Newsreader",Georgia,serif;
+  --num:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--void);
+  color:var(--bone);
+  font-family:var(--num);
+  font-size:13px;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+button{font-family:var(--ui);color:inherit;background:none;border:none;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+/* ---------- shell ---------- */
+#app{display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto 1fr;height:100vh}
+#topbar{
+  grid-column:1/-1;display:flex;align-items:center;gap:18px;
+  padding:9px 16px;background:var(--deep);border-bottom:1px solid var(--edge);
+  flex-wrap:wrap;
+}
+.brand{font-family:var(--ui);font-size:13px;letter-spacing:.5px;color:var(--amber)}
+.brand small{display:block;font-size:7px;color:var(--bone-dim);letter-spacing:1.5px;margin-top:3px}
+.clock{font-family:var(--ui);font-size:15px;color:var(--bone)}
+.readout{display:flex;gap:16px;font-size:11px;color:var(--bone-dim)}
+.readout b{color:var(--bone);font-weight:400}
+.spacer{flex:1}
+.speeds{display:flex;gap:2px;border:1px solid var(--edge);background:var(--void)}
+.speeds button{padding:5px 9px;font-size:8px;color:var(--bone-dim)}
+.speeds button[aria-pressed="true"]{background:var(--amber);color:var(--void)}
+.speeds button:hover{color:var(--bone)}
+
+/* ---------- stage ---------- */
+#stage{position:relative;overflow:hidden;background:
+  radial-gradient(ellipse at 50% 40%, #101a30 0%, #070B14 70%);}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#stageLabel{
+  position:absolute;left:16px;top:14px;font-family:var(--ui);font-size:9px;
+  color:var(--bone-dim);letter-spacing:1px;pointer-events:none;z-index:3;
+}
+#stageLabel b{display:block;color:var(--bone);font-size:14px;margin-top:5px;letter-spacing:0}
+#backBtn{
+  position:absolute;left:16px;bottom:16px;z-index:4;font-size:8px;padding:7px 12px;
+  border:1px solid var(--edge-hi);background:var(--deep);color:var(--bone-dim);
+}
+#backBtn:hover{color:var(--amber);border-color:var(--amber)}
+#hint{
+  position:absolute;right:14px;bottom:14px;z-index:3;font-size:10px;color:#46506a;
+  pointer-events:none;text-align:right;line-height:1.6
+}
+#tip{
+  position:absolute;z-index:5;pointer-events:none;background:var(--void);
+  border:1px solid var(--edge-hi);padding:4px 7px;font-size:10px;color:var(--bone);
+  transform:translate(-50%,-140%);white-space:nowrap;opacity:0;transition:opacity .12s
+}
+
+/* world feed strip */
+#feed{
+  position:absolute;left:0;right:0;bottom:0;height:74px;z-index:2;
+  background:linear-gradient(to top,rgba(7,11,20,.96),rgba(7,11,20,0));
+  padding:10px 16px 12px;overflow:hidden;pointer-events:none;
+}
+#feed .fl{font-size:11px;color:var(--bone-dim);line-height:1.55;opacity:.85}
+#feed .fl .yr{color:#46506a;font-family:var(--ui);font-size:8px;margin-right:7px}
+#feed .fl b{font-weight:400}
+
+/* ---------- inspector ---------- */
+#side{background:var(--deep);border-left:1px solid var(--edge);display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--edge);flex:0 0 auto}
+#tabs button{
+  flex:1;padding:11px 4px;font-size:8px;letter-spacing:.5px;color:var(--bone-dim);
+  border-bottom:2px solid transparent;
+}
+#tabs button[aria-pressed="true"]{color:var(--amber);border-bottom-color:var(--amber);background:var(--panel)}
+#tabs button:hover{color:var(--bone)}
+.pane{flex:1;overflow-y:auto;padding:16px;display:none}
+.pane.on{display:block}
+.pane::-webkit-scrollbar{width:8px}
+.pane::-webkit-scrollbar-track{background:var(--void)}
+.pane::-webkit-scrollbar-thumb{background:var(--edge)}
+
+.eyebrow{font-family:var(--ui);font-size:8px;letter-spacing:1.4px;color:var(--bone-dim);margin:22px 0 9px}
+.eyebrow:first-child{margin-top:0}
+.empty{color:#46506a;font-family:var(--prose);font-size:15px;line-height:1.6;font-style:italic}
+
+/* person header */
+.phead{border-bottom:1px solid var(--edge);padding-bottom:14px}
+.pname{font-family:var(--prose);font-size:27px;font-weight:400;line-height:1.1;letter-spacing:-.3px}
+.psub{font-size:11px;color:var(--bone-dim);margin-top:6px}
+.dead{color:var(--rust)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px}
+.chip{font-family:var(--ui);font-size:7px;padding:4px 7px;border:1px solid var(--edge-hi);color:var(--bone-dim);letter-spacing:.5px}
+
+/* stat bars */
+.bar{margin-bottom:8px}
+.bar .lab{display:flex;justify-content:space-between;font-size:10px;color:var(--bone-dim);margin-bottom:3px}
+.bar .lab b{color:var(--bone);font-weight:400}
+.track{height:7px;background:var(--void);border:1px solid var(--edge);position:relative}
+.fill{height:100%;background:var(--cyan)}
+.fill.amber{background:var(--amber)}.fill.moss{background:var(--moss)}
+.fill.rust{background:var(--rust)}.fill.violet{background:var(--violet)}
+.setpoint{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--bone)}
+
+/* metric grid */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--edge)}
+.mgrid div{background:var(--deep);padding:9px 10px}
+.mgrid .k{font-family:var(--ui);font-size:7px;color:var(--bone-dim);letter-spacing:.8px}
+.mgrid .v{font-size:16px;margin-top:4px}
+
+/* life log */
+#log{border-left:1px solid var(--edge);margin-left:5px}
+.ev{position:relative;padding:0 0 15px 16px}
+.ev::before{content:"";position:absolute;left:-3px;top:6px;width:5px;height:5px;background:var(--edge-hi)}
+.ev.good::before{background:var(--moss)}.ev.bad::before{background:var(--rust)}
+.ev.big::before{background:var(--amber);width:7px;height:7px;left:-4px}
+.ev .when{font-family:var(--ui);font-size:7px;color:#46506a;letter-spacing:.8px}
+.ev .txt{font-family:var(--prose);font-size:15.5px;line-height:1.5;color:var(--bone);margin-top:3px}
+.ev.faint .txt{color:var(--bone-dim)}
+.ev .delta{font-size:10px;color:var(--bone-dim);margin-top:2px}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{font-family:var(--ui);font-size:7px;color:var(--bone-dim);text-align:left;padding:5px 6px;letter-spacing:.6px;border-bottom:1px solid var(--edge)}
+td{padding:5px 6px;border-bottom:1px solid #16203400}
+tr:hover td{background:var(--panel);cursor:pointer}
+td.num{text-align:right;color:var(--bone-dim)}
+.pos{color:var(--moss)}.neg{color:var(--rust)}
+
+/* correlation heat */
+.heat{display:grid;grid-template-columns:78px repeat(5,1fr);gap:1px;background:var(--edge);font-size:9px}
+.heat > div{background:var(--deep);padding:6px 3px;text-align:center}
+.heat .rh{text-align:left;color:var(--bone-dim);font-size:9px;padding-left:6px}
+.heat .ch{font-family:var(--ui);font-size:6px;color:var(--bone-dim);letter-spacing:.3px;padding:6px 1px}
+.cell{position:relative;color:var(--bone)}
+
+/* sliders */
+.slider{margin-bottom:14px}
+.slider label{display:flex;justify-content:space-between;font-size:10px;color:var(--bone-dim);margin-bottom:5px}
+.slider label b{color:var(--amber);font-weight:400}
+input[type=range]{width:100%;height:16px;-webkit-appearance:none;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--edge-hi)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:15px;background:var(--amber);margin-top:-6px}
+input[type=range]::-moz-range-track{height:3px;background:var(--edge-hi)}
+input[type=range]::-moz-range-thumb{width:9px;height:15px;border:0;border-radius:0;background:var(--amber)}
+.note{font-family:var(--prose);font-size:14px;line-height:1.55;color:var(--bone-dim);font-style:italic}
+
+.linkbtn{font-family:var(--num);font-size:11px;color:var(--cyan);text-decoration:underline;text-underline-offset:2px}
+.linkbtn:hover{color:var(--amber)}
+.rel{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--edge)}
+.rel span{color:var(--bone-dim);font-size:10px}
+
+#scatter{width:100%;height:190px;background:var(--void);border:1px solid var(--edge)}
+.pickrow{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+select{background:var(--void);color:var(--bone);border:1px solid var(--edge-hi);font-family:var(--num);font-size:10px;padding:4px 6px}
+
+@media (max-width:900px){
+  #app{grid-template-columns:1fr;grid-template-rows:auto 42vh 1fr}
+  #side{border-left:none;border-top:1px solid var(--edge)}
+  #feed{height:56px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">ELLIS<small>US LIFE OBSERVATORY</small></div>
+    <div class="clock" id="clock">YEAR 2025</div>
+    <div class="readout">
+      <div>living <b id="rPop">0</b></div>
+      <div>born <b id="rBorn">0</b></div>
+      <div>died <b id="rDied">0</b></div>
+      <div>recorded lives <b id="rDone">0</b></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="speeds" role="group" aria-label="Simulation speed">
+      <button data-sp="0">PAUSE</button>
+      <button data-sp="1" aria-pressed="true">1×</button>
+      <button data-sp="4">4×</button>
+      <button data-sp="12">12×</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="cv"></canvas>
+    <div id="stageLabel">THE COUNTRY<b>United States</b></div>
+    <button id="backBtn" style="display:none">← BACK TO THE MAP</button>
+    <div id="hint">drag to pan · scroll to zoom · click a division</div>
+    <div id="tip"></div>
+    <div id="feed"></div>
+  </main>
+
+  <aside id="side">
+    <nav id="tabs" role="group" aria-label="Inspector">
+      <button data-tab="person" aria-pressed="true">LIFE</button>
+      <button data-tab="region">DIVISION</button>
+      <button data-tab="findings">FINDINGS</button>
+      <button data-tab="rules">RULES</button>
+    </nav>
+    <div class="pane on" id="pane-person"></div>
+    <div class="pane" id="pane-region"></div>
+    <div class="pane" id="pane-findings"></div>
+    <div class="pane" id="pane-rules"></div>
+  </aside>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   0. RANDOMNESS
+   Seeded so a run is reproducible; luck is a first-class force
+   in this model, so it gets a first-class generator.
+   ============================================================ */
+let SEED = 1337 >>> 0;
+function rnd(){ SEED^=SEED<<13; SEED>>>=0; SEED^=SEED>>17; SEED^=SEED<<5; SEED>>>=0; return SEED/4294967296; }
+function ri(n){ return (rnd()*n)|0; }
+function pick(a){ return a[(rnd()*a.length)|0]; }
+function chance(p){ return rnd() < p; }
+/* Box-Muller normal — most human attributes are roughly normal */
+let _spare=null;
+function gauss(mean,sd){
+  if(_spare!==null){ const v=_spare; _spare=null; return mean+sd*v; }
+  let u,v,s;
+  do{ u=rnd()*2-1; v=rnd()*2-1; s=u*u+v*v; }while(s>=1||s===0);
+  const m=Math.sqrt(-2*Math.log(s)/s);
+  _spare=v*m;
+  return mean+sd*u*m;
+}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const c100=v=>clamp(v,1,99);
+
+/* deterministic 3D value noise for the landmass */
+function hash3(i,j,k){
+  // Math.imul keeps this exact 32-bit; a plain * loses the high bits to floats
+  let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(k,1442695041);
+  h=Math.imul(h^(h>>>15),2246822519);
+  h=Math.imul(h^(h>>>13),3266489917);
+  h^=h>>>16;
+  return (h>>>0)/4294967296;
+}
+function noise3(x,y,z){
+  const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z);
+  const xf=x-xi,yf=y-yi,zf=z-zi;
+  const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),w=zf*zf*(3-2*zf);
+  const l=(a,b,t)=>a+(b-a)*t;
+  return l(
+    l(l(hash3(xi,yi,zi),hash3(xi+1,yi,zi),u), l(hash3(xi,yi+1,zi),hash3(xi+1,yi+1,zi),u), v),
+    l(l(hash3(xi,yi,zi+1),hash3(xi+1,yi,zi+1),u), l(hash3(xi,yi+1,zi+1),hash3(xi+1,yi+1,zi+1),u), v),
+  w);
+}
+function fbm(x,y,z){
+  let a=0.5,f=1,s=0,n=0;
+  for(let o=0;o<5;o++){ s+=a*noise3(x*f,y*f,z*f); n+=a; a*=0.5; f*=2.05; }
+  return s/n;
+}
+
+/* ============================================================
+   1. THE COUNTRY
+   Nine Census divisions. Parameters are approximations of
+   published figures — see docs/MODEL.md for what came from where.
+   Household medians: Census ACS/CPS 2024. Life expectancy: CDC
+   NCHS state life tables. Foreign-born share: Census ACS 2024.
+   ============================================================ */
+const REGIONS=[
+ {id:0,name:"New England",       adj:"New England",   c:[-71.4,44.2], hue:"#57998A",
+  mhi:95000, le:79.4, col:1.14, fb:0.145, share:0.045, deg:0.44, mob:0.52, ins:0.97, vol:0.9},
+ {id:1,name:"Middle Atlantic",   adj:"Mid-Atlantic",  c:[-76.5,41.9], hue:"#4F7FA8",
+  mhi:90000, le:78.6, col:1.10, fb:0.205, share:0.125, deg:0.40, mob:0.48, ins:0.95, vol:1.0},
+ {id:2,name:"East North Central",adj:"Midwestern",    c:[-86.0,41.8], hue:"#7A9E58",
+  mhi:76000, le:76.9, col:0.92, fb:0.075, share:0.140, deg:0.33, mob:0.44, ins:0.93, vol:1.1},
+ {id:3,name:"West North Central",adj:"Plains",        c:[-96.5,42.4], hue:"#C2A45C",
+  mhi:78000, le:78.0, col:0.91, fb:0.060, share:0.065, deg:0.36, mob:0.51, ins:0.94, vol:0.9},
+ {id:4,name:"South Atlantic",    adj:"South Atlantic",c:[-79.8,35.2], hue:"#B0796A",
+  mhi:78000, le:77.0, col:0.98, fb:0.155, share:0.210, deg:0.36, mob:0.40, ins:0.89, vol:1.1},
+ {id:5,name:"East South Central",adj:"Deep South",    c:[-86.8,35.0], hue:"#9B7BC4",
+  mhi:63000, le:74.4, col:0.86, fb:0.040, share:0.058, deg:0.29, mob:0.36, ins:0.88, vol:1.2},
+ {id:6,name:"West South Central",adj:"Gulf South",    c:[-96.8,31.9], hue:"#C98F52",
+  mhi:71000, le:76.1, col:0.90, fb:0.140, share:0.132, deg:0.32, mob:0.41, ins:0.85, vol:1.2},
+ {id:7,name:"Mountain",          adj:"Mountain West", c:[-111.0,40.0],hue:"#8A9B5E",
+  mhi:81000, le:78.4, col:1.00, fb:0.100, share:0.080, deg:0.37, mob:0.50, ins:0.91, vol:1.0},
+ {id:8,name:"Pacific",           adj:"West Coast",    c:[-121.0,42.0],hue:"#5B8C7B",
+  mhi:92000, le:79.3, col:1.22, fb:0.245, share:0.155, deg:0.40, mob:0.49, ins:0.93, vol:1.1},
+];
+REGIONS.forEach(r=>{
+  r.med = Math.round(r.mhi*0.62);   // individual earnings, not household
+  r.opp = clamp((r.mhi-58000)/42000,0.18,1);   // opportunity, from income and mobility
+  r.opp = clamp(r.opp*0.6 + r.mob*0.9, 0.2, 1);
+  r.care = r.ins;                              // share with health coverage
+  r.tradition = clamp(0.86 - r.deg*0.9, 0.22, 0.72);
+  r.pop=0; r.boom=1; r.turmoil=0; r.epidemic=0; r.arrivals=0;
+});
+
+/* coarse continental outline, plus the Great Lakes as holes */
+const CONUS=[
+ [-124.7,48.4],[-124.1,46.3],[-124.0,43.3],[-124.4,40.4],[-122.5,37.8],[-121.0,36.0],
+ [-120.6,34.5],[-118.2,33.7],[-117.1,32.5],[-114.7,32.7],[-111.0,31.3],[-108.2,31.3],
+ [-106.5,31.8],[-104.9,29.3],[-102.3,29.8],[-101.4,29.8],[-99.5,27.6],[-97.4,25.9],
+ [-97.2,27.8],[-95.3,28.9],[-93.8,29.7],[-91.0,29.2],[-89.4,29.0],[-88.0,30.4],
+ [-85.5,30.0],[-84.0,30.1],[-82.7,29.0],[-82.0,26.5],[-81.1,25.2],[-80.1,25.8],
+ [-80.5,28.5],[-81.4,30.7],[-80.9,32.0],[-79.0,33.3],[-77.9,34.2],[-75.8,35.2],
+ [-76.0,36.9],[-76.3,38.3],[-75.0,38.5],[-74.0,40.5],[-71.9,41.3],[-70.7,41.7],
+ [-70.8,42.9],[-70.0,43.7],[-67.0,44.8],[-67.8,47.1],[-69.2,47.5],[-71.5,45.0],
+ [-74.7,45.0],[-76.9,44.2],[-79.2,43.5],[-79.0,42.8],[-82.4,41.7],[-83.1,42.3],
+ [-82.4,43.0],[-82.5,45.3],[-84.0,46.1],[-84.4,46.5],[-88.4,48.3],[-90.0,48.1],
+ [-95.2,49.0],[-104.0,49.0],[-116.0,49.0],[-123.0,49.0]
+];
+const LAKES=[
+ [[-88.0,42.1],[-87.4,45.1],[-85.5,45.8],[-84.9,43.5],[-86.3,41.7]],
+ [[-92.1,46.8],[-88.0,46.8],[-85.0,46.6],[-84.6,46.9],[-87.0,48.2],[-91.2,47.6]],
+ [[-84.6,45.9],[-83.0,44.0],[-82.4,43.1],[-81.9,44.6],[-83.2,46.0]],
+ [[-83.3,41.8],[-81.0,42.3],[-78.9,42.9],[-79.6,42.6],[-82.6,41.4]],
+ [[-79.1,43.4],[-76.4,43.5],[-76.2,44.1],[-78.9,44.0]]
+];
+/* Alaska and Hawaii, drawn as insets in the empty Pacific — both Pacific division */
+const INSETS=[
+ {poly:[[-119.5,29.5],[-116.0,30.6],[-113.6,30.2],[-112.4,28.6],[-113.6,26.9],[-116.4,26.4],[-119.0,27.2],[-120.4,28.4]],div:8},
+ {poly:[[-110.4,27.0],[-109.4,27.3],[-108.9,26.7],[-109.8,26.3]],div:8},
+ {poly:[[-107.9,26.2],[-107.1,26.5],[-106.7,25.9],[-107.4,25.6]],div:8},
+];
+const LON0=-125.4, LON1=-66.2, LAT0=24.2, LAT1=49.8;
+const KX=0.788;                                    // flatten longitude at mid-latitude
+const GW=468, GH=256;
+const owner=new Int8Array(GW*GH).fill(-1);
+const shade=new Uint8Array(GW*GH);
+
+function inPoly(x,y,p){
+  let hit=false;
+  for(let i=0,j=p.length-1;i<p.length;j=i++){
+    const xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];
+    if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) hit=!hit;
+  }
+  return hit;
+}
+(function buildCountry(){
+  for(let j=0;j<GH;j++){
+    const lat=LAT1-(j+0.5)*(LAT1-LAT0)/GH;
+    for(let i=0;i<GW;i++){
+      const lon=LON0+(i+0.5)*(LON1-LON0)/GW;
+      const k=j*GW+i;
+      let d=-1;
+      if(inPoly(lon,lat,CONUS)){
+        let lake=false;
+        for(const L of LAKES) if(inPoly(lon,lat,L)){lake=true;break;}
+        if(!lake){
+          let bd=1e9;
+          for(const r of REGIONS){
+            const dx=(lon-r.c[0])*KX, dy=lat-r.c[1], q=dx*dx+dy*dy;
+            if(q<bd){bd=q;d=r.id;}
+          }
+        }
+      }
+      if(d<0) for(const ins of INSETS) if(inPoly(lon,lat,ins.poly)){ d=ins.div; break; }
+      owner[k]=d;
+      if(d>=0) shade[k]=(hash3(i,j,5)*3)|0;
+    }
+  }
+})();
+
+/* ============================================================
+   NAMES
+   Separate pools by where a person's family came from, because
+   in a country of immigrants a name carries an origin.
+   ============================================================ */
+/* ============================================================
+   RACE
+   Race is not an attribute of a person in this model. It is a set
+   of penalties and advantages the modelled institutions apply —
+   at hiring, at inheritance, at the doctor, at the actuarial table.
+   Every one of them is a slider in the RULES tab and can be set to
+   zero, which is the comparison the model exists to make.
+
+   wealth  median household net worth relative to White households
+           (Fed SCF 2022: White $285k, Black $44.9k, Hispanic $61.6k,
+           Asian $536k)
+   call    callback rate on identical resumes relative to White
+           applicants (Quillian, Pager, Hexel & Midtboen 2017:
+           White applicants get 36% more callbacks than Black, 24%
+           more than Latino, with no decline since 1989)
+   mort    adult mortality multiplier, derived from life expectancy
+           at birth (CDC NCHS 2023: AIAN 70.1, Black 74.0, White
+           78.4, Hispanic 81.3, Asian 85.2)
+   inf     infant mortality relative to White (CDC 2023: Black 10.9
+           per 1,000, AIAN 9.2, White 4.5)
+   unins   share under 65 without coverage (KFF 2023)
+   menGap  extra employment and wage penalty applied to men only.
+           Chetty, Hendren, Jones & Porter (2020) find the
+           Black-white income gap conditional on parent income is
+           driven entirely by men; there is no such gap for women.
+   ============================================================ */
+const RACES=[
+ {id:0,n:"White",           share:0.570, wealth:1.00, call:1.00, mort:1.00, inf:1.00, unins:0.07, menGap:0.00},
+ {id:1,n:"Hispanic",        share:0.195, wealth:0.22, call:0.81, mort:0.95, inf:1.10, unins:0.18, menGap:0.02},
+ {id:2,n:"Black",           share:0.121, wealth:0.16, call:0.74, mort:1.34, inf:2.40, unins:0.11, menGap:0.16},
+ {id:3,n:"Asian",           share:0.064, wealth:1.88, call:0.95, mort:0.74, inf:0.80, unins:0.06, menGap:0.00},
+ {id:4,n:"Multiracial",     share:0.035, wealth:0.55, call:0.90, mort:1.05, inf:1.30, unins:0.10, menGap:0.06},
+ {id:5,n:"Native American", share:0.015, wealth:0.12, call:0.78, mort:1.58, inf:2.05, unins:0.19, menGap:0.14},
+];
+function pickRace(){
+  let x=rnd();
+  for(const r of RACES){ x-=r.share; if(x<=0) return r.id; }
+  return 0;
+}
+/* which racial category each immigrant stream is read as in the US */
+const STREAM_RACE=[0, 1,1,2,1, 3,3,3,3,3, 2,2, 0,0,0];
+/* structural effects, each scaled by its own rule so it can be switched off */
+function raceHireFactor(p){
+  const R=RACES[p.race];
+  let f = 1-(1-R.call)*RULES.raceHiring;
+  if(p.sex==="m") f *= 1-R.menGap*RULES.raceMobility;
+  return f;
+}
+function raceMortFactor(p){
+  const R=RACES[p.race];
+  return 1+(R.mort-1)*RULES.raceHealth;
+}
+
+const ORIGINS=[
+ {id:0,n:"the United States", short:"US-born"},
+ {id:1,n:"Mexico",            short:"Mexico"},
+ {id:2,n:"Central America",   short:"Central America"},
+ {id:3,n:"the Caribbean",     short:"Caribbean"},
+ {id:4,n:"South America",     short:"South America"},
+ {id:5,n:"China",             short:"China"},
+ {id:6,n:"India",             short:"India"},
+ {id:7,n:"the Philippines",   short:"Philippines"},
+ {id:8,n:"Vietnam",           short:"Vietnam"},
+ {id:9,n:"Korea",             short:"Korea"},
+ {id:10,n:"West Africa",      short:"West Africa"},
+ {id:11,n:"East Africa",      short:"East Africa"},
+ {id:12,n:"the Middle East",  short:"Middle East"},
+ {id:13,n:"Eastern Europe",   short:"Eastern Europe"},
+ {id:14,n:"Western Europe",   short:"Western Europe"},
+];
+const FIRST=[
+ ["James","Mary","Robert","Patricia","Michael","Jennifer","David","Linda","William","Elizabeth","Joseph","Barbara","Thomas","Susan","Christopher","Jessica","Daniel","Sarah","Matthew","Karen","Anthony","Nancy","Mark","Lisa","Tyler","Ashley","Brandon","Amanda","Justin","Megan","Cody","Brittany","Austin","Hannah","Ethan","Emma","Logan","Olivia","Mason","Ava","Jaden","Zoe","Marcus","Denise","Andre","Tanisha","Darnell","Keisha","Terrence","Latoya"],
+ ["José","María","Juan","Guadalupe","Luis","Rosa","Miguel","Carmen","Jesús","Ana","Francisco","Leticia","Antonio","Alejandra","Ricardo","Verónica","Javier","Yolanda","Rafael","Silvia"],
+ ["Carlos","Marta","Óscar","Blanca","Wilfredo","Ana","Edwin","Reina","Nelson","Delmy","Mynor","Sandra","Elmer","Dora"],
+ ["Jean","Marie","Pierre","Rose","Wilner","Fabiola","Yandel","Yaritza","Ramón","Milagros","Osvaldo","Zuleika"],
+ ["Diego","Camila","Andrés","Valentina","Mateo","Isabella","Santiago","Lucía","Nicolás","Daniela"],
+ ["Wei","Li","Ming","Xiaoli","Jian","Yan","Hao","Mei","Feng","Jing","Kevin","Grace","Alan","Cindy"],
+ ["Rajesh","Priya","Amit","Anjali","Vikram","Deepa","Arjun","Kavya","Sanjay","Neha","Rohan","Divya"],
+ ["Ramon","Maricel","Rodel","Jocelyn","Arnel","Liezl","Emmanuel","Cristina","Jomar","Aileen"],
+ ["Minh","Linh","Tuan","Thuy","Hoang","Ngoc","Quang","Mai","Dung","Trang"],
+ ["Jiwon","Minji","Seungho","Hyeon","Jaeho","Soyeon","Dongwoo","Eunji"],
+ ["Chidi","Ngozi","Emeka","Adaeze","Kwame","Ama","Kofi","Abena","Oluwaseun","Folake"],
+ ["Abdi","Halima","Yonas","Selam","Tesfaye","Meron","Mohamed","Fatuma","Daniel","Rahel"],
+ ["Omar","Layla","Hassan","Zaynab","Karim","Rana","Youssef","Nour","Ali","Dina"],
+ ["Dmitri","Svetlana","Ivan","Olena","Pavel","Katarzyna","Andrzej","Irina","Vladimir","Magda"],
+ ["Liam","Siobhan","Hans","Greta","Pierre","Chloé","Marco","Giulia","Sean","Astrid"],
+];
+const LAST=[
+ ["Smith","Johnson","Williams","Brown","Jones","Miller","Davis","Wilson","Anderson","Taylor","Thomas","Moore","Jackson","Martin","Thompson","White","Harris","Clark","Lewis","Walker","Hall","Young","King","Wright","Hill","Green","Adams","Baker","Nelson","Carter","Mitchell","Roberts","Turner","Phillips","Campbell","Parker","Evans","Edwards","Collins","Stewart","Morris","Rogers","Reed","Cook","Bell","Murphy","Bailey","Cooper","Richardson","Cox"],
+ ["García","Hernández","Martínez","López","González","Pérez","Sánchez","Ramírez","Torres","Flores","Rivera","Gómez","Díaz","Cruz","Morales","Reyes","Gutiérrez","Ortiz","Chávez","Ruiz"],
+ ["Hernández","Rodríguez","Melgar","Portillo","Aguilar","Escobar","Menjívar","Cañas","Zelaya","Argueta"],
+ ["Jean-Baptiste","Pierre","Charles","Joseph","Santiago","Rivera","Colón","Vásquez","Duverger","Alcide"],
+ ["Silva","Santos","Oliveira","Rojas","Vargas","Castro","Herrera","Molina","Quispe","Paredes"],
+ ["Chen","Wang","Li","Zhang","Liu","Yang","Huang","Zhao","Wu","Zhou","Lin","Xu"],
+ ["Patel","Singh","Sharma","Kumar","Shah","Gupta","Reddy","Desai","Nair","Iyer","Mehta","Chopra"],
+ ["Santos","Reyes","Cruz","Bautista","Villanueva","Aquino","Mendoza","Del Rosario","Ocampo"],
+ ["Nguyen","Tran","Le","Pham","Hoang","Vu","Dang","Bui","Do","Ngo"],
+ ["Kim","Park","Choi","Jung","Kang","Cho","Yoon","Lim","Han"],
+ ["Okafor","Adeyemi","Mensah","Boateng","Diallo","Traoré","Owusu","Balogun","Nwosu"],
+ ["Abdi","Tesfaye","Bekele","Hassan","Mohamed","Girma","Haile","Warsame","Kebede"],
+ ["Khan","Ahmed","Hussein","Rahman","Nasser","Haddad","Aziz","Farouk","Mansour"],
+ ["Ivanov","Kowalski","Nowak","Petrov","Kovacs","Novak","Shevchenko","Popescu","Wójcik"],
+ ["O'Brien","Schmidt","Müller","Dubois","Rossi","Andersen","Kelly","Bauer","Lefebvre"],
+];
+const an=w=>("aeiou".includes(w[0])?"an ":"a ")+w;
+function makeFirst(o,sex){ return pick(FIRST[o]); }
+function makeSurname(o){ return pick(LAST[o]); }
+
+/* ============================================================
+   2. RULES YOU CAN ARGUE WITH
+   Every number below is an assumption, not a discovery. They are
+   exposed in the RULES tab so you can change them and watch the
+   findings move. That is the honest way to read this thing.
+   ============================================================ */
+const RULES={
+  luck:1.00,        // how much of an outcome is unexplained noise
+  heredity:0.50,    // share of a child's traits drawn from parents
+  inheritance:0.45, // share of a parent's wealth that reaches children
+  traitPay:1.00,    // strength of trait -> earnings coupling
+  originPay:1.00,   // strength of birth-circumstance -> earnings coupling
+  treadmill:0.45,   // how fast mood returns to setpoint each year
+  relative:1.00,    // how much satisfaction depends on rank, not absolutes
+  migration:0.0035, // arrivals per year as a share of population
+  settleBias:1.00,  // how hard immigrants select high-opportunity places
+  arrivalGap:1.00,  // size of the foreign-born earnings gap
+  undocShare:1.00,  // scales the undocumented share of each stream
+  enforcement:1.00, // removal pressure on people without papers
+  raceWealth:1.00,  // size of the inherited-wealth gap by race
+  raceHiring:1.00,  // size of the callback gap at hiring
+  raceHealth:1.00,  // size of the mortality and coverage gap
+  raceMobility:1.00,// size of the men-only employment and wage gap
+};
+
+/* ---------- occupations ----------
+   need: [aptitude, conscientiousness, extraversion, openness] pull
+   pay is a multiple of the regional median wage */
+const JOBS=[
+  {n:"field hand",      pay:0.42, edu:0, need:[.1,.3,.0,.0], risk:.9, prestige:12, vary:.15},
+  {n:"factory hand",    pay:0.62, edu:0, need:[.1,.4,.0,.0], risk:.8, prestige:20, vary:.15},
+  {n:"miner",           pay:0.78, edu:0, need:[.1,.4,.0,.0], risk:2.4, prestige:22, vary:.2},
+  {n:"fisher",          pay:0.66, edu:0, need:[.1,.4,.0,.1], risk:2.0, prestige:20, vary:.35},
+  {n:"driver",          pay:0.72, edu:0, need:[.1,.5,.1,.0], risk:1.5, prestige:24, vary:.15},
+  {n:"electrician",     pay:1.05, edu:1, need:[.4,.6,.1,.2], risk:1.2, prestige:38, vary:.2},
+  {n:"carer",           pay:0.68, edu:0, need:[.2,.5,.3,.1], risk:.7, prestige:30, vary:.12},
+  {n:"cook",            pay:0.74, edu:0, need:[.2,.5,.2,.3], risk:.8, prestige:28, vary:.25},
+  {n:"bartender",       pay:0.70, edu:0, need:[.1,.3,.7,.2], risk:.8, prestige:22, vary:.3},
+  {n:"shopkeeper",      pay:0.92, edu:0, need:[.3,.6,.5,.2], risk:.6, prestige:34, vary:.45},
+  {n:"clerk",           pay:0.86, edu:1, need:[.4,.7,.2,.0], risk:.4, prestige:32, vary:.1},
+  {n:"soldier",         pay:0.80, edu:0, need:[.2,.6,.3,.0], risk:2.8, prestige:40, vary:.15},
+  {n:"nurse",           pay:1.10, edu:1, need:[.5,.7,.4,.2], risk:.9, prestige:52, vary:.12},
+  {n:"teacher",         pay:1.02, edu:2, need:[.6,.7,.5,.4], risk:.4, prestige:56, vary:.1},
+  {n:"journalist",      pay:1.00, edu:2, need:[.6,.4,.6,.7], risk:.9, prestige:48, vary:.4},
+  {n:"salesperson",     pay:1.15, edu:1, need:[.3,.5,.9,.2], risk:.5, prestige:34, vary:.6},
+  {n:"accountant",      pay:1.35, edu:2, need:[.6,.9,.2,.0], risk:.3, prestige:50, vary:.12},
+  {n:"engineer",        pay:1.70, edu:2, need:[.8,.7,.2,.5], risk:.5, prestige:64, vary:.2},
+  {n:"programmer",      pay:1.85, edu:2, need:[.8,.6,.1,.6], risk:.3, prestige:60, vary:.3},
+  {n:"researcher",      pay:1.30, edu:3, need:[.9,.7,.2,.8], risk:.3, prestige:70, vary:.2},
+  {n:"architect",       pay:1.55, edu:3, need:[.7,.7,.3,.8], risk:.4, prestige:66, vary:.3},
+  {n:"lawyer",          pay:2.30, edu:3, need:[.8,.8,.6,.3], risk:.3, prestige:72, vary:.4},
+  {n:"physician",       pay:2.60, edu:3, need:[.9,.9,.4,.3], risk:.5, prestige:82, vary:.15},
+  {n:"manager",         pay:1.70, edu:2, need:[.5,.7,.7,.2], risk:.3, prestige:58, vary:.3},
+  {n:"executive",       pay:3.40, edu:2, need:[.6,.7,.9,.3], risk:.3, prestige:76, vary:.7},
+  {n:"founder",         pay:1.10, edu:1, need:[.5,.5,.7,.9], risk:.6, prestige:60, vary:2.6},
+  {n:"musician",        pay:0.62, edu:0, need:[.4,.3,.6,.9], risk:.7, prestige:44, vary:1.9},
+  {n:"painter",         pay:0.52, edu:0, need:[.4,.3,.2,.95],risk:.6, prestige:42, vary:1.7},
+  {n:"actor",           pay:0.70, edu:0, need:[.3,.3,.9,.85],risk:.6, prestige:46, vary:2.2},
+  {n:"civil servant",   pay:1.08, edu:2, need:[.5,.8,.3,.1], risk:.3, prestige:46, vary:.08},
+  {n:"priest",          pay:0.66, edu:1, need:[.4,.7,.6,.4], risk:.4, prestige:50, vary:.1},
+  {n:"pilot",           pay:1.95, edu:2, need:[.7,.9,.3,.3], risk:1.3, prestige:68, vary:.15},
+];
+const EDU=["no schooling past childhood","trade training","a degree","postgraduate study"];
+
+/* ============================================================
+   3. A PERSON
+   Five personality traits (the standard five-factor model),
+   three endowments, and one circumstance nobody chose.
+   ============================================================ */
+let NEXT_ID=1;
+const people=new Map();     // living + recently dead, by id
+const living=[];            // dense array of living ids
+const archive=[];           // completed lives, for the statistics
+
+function drawTraits(mumId,dadId){
+  const t={};
+  const keys=["open","consc","extra","agree","neuro","apt","vigor","appeal"];
+  const mum=mumId?people.get(mumId):null, dad=dadId?people.get(dadId):null;
+  for(const k of keys){
+    const popDraw=gauss(50,15);
+    if(mum&&dad){
+      const mid=(mum.t[k]+dad.t[k])/2;
+      t[k]=c100(RULES.heredity*mid + (1-RULES.heredity)*popDraw + gauss(0,6));
+    } else t[k]=c100(popDraw);
+  }
+  return t;
+}
+
+function birth(regionId,mumId,dadId,year){
+  const t=drawTraits(mumId,dadId);
+  const mum=mumId?people.get(mumId):null, dad=dadId?people.get(dadId):null;
+  const reg=REGIONS[regionId];
+  // race is settled before origin, because inherited wealth depends on it
+  let race;
+  if(mum&&dad){
+    if(mum.race===dad.race) race=mum.race;
+    else if(mum.race===4||dad.race===4) race = chance(0.55) ? (mum.race===4?dad.race:mum.race) : 4;
+    else race = chance(0.42) ? 4 : (chance(0.5)?mum.race:dad.race);
+  }
+  else if(mum) race=mum.race;
+  else if(dad) race=dad.race;
+  else race=pickRace();
+  let origin;
+  if(mum||dad){
+    const pw=Math.max(mum?mum.wealth:0, dad?dad.wealth:0);
+    const cap=1+(Math.pow(clamp(RACES[race].wealth,0.05,3),0.30)-1)*RULES.raceWealth;
+    origin=(clamp(pw/70000,0,0.85)*0.75 + (mum?mum.eduLvl:0)/7)*cap + reg.opp*0.30;
+  } else {
+    // where you were born is part of the luck, so it belongs in the same number
+    const wq=1+(RACES[race].wealth-1)*RULES.raceWealth;
+    origin=clamp(Math.abs(gauss(0.22,0.22))*Math.pow(clamp(wq,0.05,3),0.42),0,1.3) + reg.opp*0.30;
+  }
+  const p={
+    id:NEXT_ID++, name:"", sur:"", reg:regionId, born:year, died:0, age:0, alive:true,
+    gen:3, orig:0, race, arrived:0, status:0, english:100, insured:true, natzd:false,
+    sex: chance(0.5)?"f":"m",
+    t, origin,
+    mum:mumId||0, dad:dadId||0, kids:[], partner:0, exes:0,
+    eduLvl:0, workAge:18, wed:0, job:-1, exp:0, income:0, wealth:0, peakWealth:0, prestige:0,
+    health:0, mood:0, setpoint:0, sat:50, satSum:0, satN:0,
+    shocks:0,          // decaying pile of mood shocks — the hedonic treadmill
+    friends:0, log:[], notable:0, cause:"", moved:0,
+  };
+  if(mum||dad){
+    const mg=mum?mum.gen:3, dg=dad?dad.gen:3;
+    p.gen = Math.min(3, Math.min(mg,dg)+1);              // born here, so one step on
+    p.orig = (mum&&mum.orig) || (dad&&dad.orig) || 0;
+    p.sur = (dad&&dad.orig&&chance(0.7))?dad.sur:(mum?mum.sur:dad.sur);
+    const useHome = p.orig && chance(p.gen===2?0.45:0.14);
+    p.name = makeFirst(useHome?p.orig:0,p.sex)+" "+p.sur;
+  } else {
+    p.sur = makeSurname(0);
+    p.name = makeFirst(0,p.sex)+" "+p.sur;
+  }
+  p.health = c100(gauss(p.t.vigor*0.6+45,7));
+  p.setpoint = clamp(52 + (p.t.extra-50)*0.19 - (p.t.neuro-50)*0.25, 12, 88);
+  p.mood = p.setpoint;
+  p.friends = Math.max(0, Math.round(gauss(1,1)));
+  people.set(p.id,p); living.push(p.id); reg.pop++;
+  if(mum){ mum.kids.push(p.id); } if(dad){ dad.kids.push(p.id); }
+  return p;
+}
+
+function note(p,text,kind,weight){
+  // derive the age rather than reading p.age: an event can be logged from
+  // someone else's turn, before this person has aged for the year
+  p.log.push({y:YEAR,a:Math.max(0,YEAR-p.born),t:text,k:kind||"",w:weight||0});
+  if(weight>=2) p.notable++;
+  if(p.log.length>150) p.log.splice(0,20);
+}
+function shock(p,amount,text,kind){
+  p.shocks += amount;
+  if(text) note(p,text,kind||(amount>0?"good":"bad"), Math.abs(amount)>=9?2:1);
+}
+/* ============================================================
+   4. ONE YEAR
+   ============================================================ */
+let YEAR=2025, births=0, deaths=0, departures=0;
+const feedLines=[];
+
+function jobScore(p,j){
+  const s=(p.t.apt-50)/50*j.need[0] + (p.t.consc-50)/50*j.need[1]
+        + (p.t.extra-50)/50*j.need[2] + (p.t.open-50)/50*j.need[3];
+  return s*RULES.traitPay + gauss(0,0.30)*RULES.luck;
+}
+function assignJob(p){
+  let best=null,bs=-9e9;
+  const edu=effectiveEdu(p);
+  for(let i=0;i<JOBS.length;i++){
+    const j=JOBS[i];
+    if(j.edu>edu) continue;
+    if(p.status===2 && LICENSED.has(j.n)) continue;   // licensure requires status
+    if(p.status===2 && j.n==="soldier") continue;
+    let s=jobScore(p,j) + (j.pay*0.22) + (p.origin-0.4)*0.30*j.edu*RULES.originPay;
+    s -= (1-raceHireFactor(p))*j.pay*0.85;      // the callback gap, larger for better-paid work
+    if(j.n==="founder") s += (p.origin-0.3)*0.6*RULES.originPay;   // capital is permission to gamble
+    if(s>bs){bs=s;best=i;}
+  }
+  p.job=best; p.exp=0; p.jobChanged=true;
+}
+
+function earn(p){
+  const reg=REGIONS[p.reg];
+  if(p.job<0){ p.income=0; return; }
+  const j=JOBS[p.job];
+  const skill = 1 + RULES.traitPay*((p.t.consc-50)/130 + (p.t.apt-50)/150 + (p.t.extra-50)/300)
+                  + Math.min(p.exp,25)*0.016
+                  - Math.max(0,(p.t.neuro-70))/500;
+  const noise = 1 + gauss(0, j.vary*0.35*RULES.luck);
+  const wageGap = p.sex==="m" ? 1-RACES[p.race].menGap*0.55*RULES.raceMobility : 1;
+  p.income = Math.max(0, reg.med * j.pay * skill * reg.boom * noise * immigrantWageFactor(p) * wageGap);
+  if(p.age>64){ p.income *= 0.42; }
+}
+
+function spendAndSave(p){
+  const reg=REGIONS[p.reg];
+  const thrift = 0.62 + (p.t.consc-50)/420 - (p.t.extra-50)/900;
+  const need = reg.med*0.62*reg.col;   // rent and groceries cost what they cost
+  const rich = clamp((p.income/reg.med-1)*0.06,0,0.30);   // saving rises with income
+  // spending is not capped by income: retirees and the unemployed draw down what they have
+  let spend = need + Math.max(0,p.income-need)*clamp(1-thrift+0.56-rich,0.45,0.99);
+  if(p.income<need) spend = need*clamp(0.55+p.wealth/(need*22),0.55,1);
+  p.wealth += p.income - spend;
+  if(p.wealth>0){
+    // asset composition differs sharply by group — home equity and equities
+    // versus cash — so the same savings compound at different rates
+    const mix = 1+(Math.pow(clamp(RACES[p.race].wealth,0.05,3),0.46)-1)*RULES.raceWealth;
+    const ret = 0.026*mix + gauss(0,0.070*RULES.luck) + (p.t.apt-50)/6500;
+    p.wealth *= (1+ret);
+  } else {
+    p.wealth *= 1.07;              // debt compounds too
+  }
+  // family help: down payments, tuition, the loan nobody calls in.
+  // White families are roughly three times as likely to receive a transfer.
+  if(p.age>=20&&p.age<52){
+    const cap=Math.pow(clamp(RACES[p.race].wealth,0.05,3),0.58);
+    const help=1+(cap-1)*RULES.raceWealth;
+    if(chance(0.055*help)) p.wealth += reg.med*(0.12+rnd()*0.55)*help;
+  }
+  if(p.wealth>p.peakWealth) p.peakWealth=p.wealth;
+}
+
+function mortality(p){
+  const reg=REGIONS[p.reg];
+  let q;
+  if(p.age<=1) q=0.020*(1.9-reg.care*1.6)*(1+(RACES[p.race].inf-1)*RULES.raceHealth);
+  else if(p.age<6) q=0.0040*(1.9-reg.care*1.6);
+  else if(p.age<16) q=0.0005;
+  else q=0.00006*Math.exp(0.087*p.age);            // Gompertz
+  q *= (1.75 - p.health/100);
+  q *= raceMortFactor(p);
+  q *= p.insured ? 1.00 : 1.24;        // uninsured mortality penalty
+  if(p.gen===1) q *= 0.84;             // the immigrant mortality paradox
+  q *= (1.30 - reg.care*0.30);
+  q *= 1 + reg.epidemic*2.2 + reg.turmoil*1.1;
+  if(p.job>=0 && p.age>=18 && p.age<65) q *= (1 + (JOBS[p.job].risk-1)*0.10);
+  q *= (1 - clamp(Math.log10(Math.max(1,p.wealth/(reg.med*0.25+400)))/9,0,0.42));
+  q *= 1 - (p.t.consc-50)/500;                     // the steadiest longevity finding there is
+  q *= 1 + (p.t.neuro-50)/820;
+  if(p.friends===0 && p.age>40) q*=1.18;           // isolation is a mortality risk
+  if(p.partner) q*=0.93;
+  return chance(q*0.98*RULES.luck + q*0.02);
+}
+
+function die(p,cause){
+  p.alive=false; p.died=YEAR; p.cause=cause||"old age";
+  note(p,`Died at ${p.age}. ${cause?cause[0].toUpperCase()+cause.slice(1)+".":""}`,"bad",3);
+  REGIONS[p.reg].pop--; deaths++;
+  const sp=p.partner&&people.get(p.partner);
+  if(sp&&sp.alive){
+    sp.partner=0;
+    shock(sp,-24,`${p.name} died. ${sp.sex==="f"?"She":"He"} was ${sp.age}.`,"bad");
+    sp.friends=Math.max(0,sp.friends-1);
+  }
+  for(const kid of p.kids){
+    const k=people.get(kid);
+    if(k&&k.alive){
+      shock(k,k.age<18?-26:-15,`${k.age<18?"Lost":"Buried"} ${p.sex==="f"?"mother":"father"} ${p.name}.`,"bad");
+      const share=(p.wealth>0?p.wealth:0)*RULES.inheritance/Math.max(1,p.kids.length);
+      if(share>REGIONS[k.reg].med*0.4){
+        k.wealth+=share;
+        note(k,`Inherited ${money(share)}.`,"good",2);
+      }
+    }
+  }
+  // compress the record but keep the shape of the life
+  if(p.log.length>60){
+    const keep=p.log.filter(e=>e.w>=2);
+    const rest=p.log.filter(e=>e.w<2);
+    p.log=keep.concat(rest.slice(-30)).sort((a,b)=>a.y-b.y);
+  }
+  archive.push({
+    id:p.id,name:p.name,reg:p.reg,born:p.born,died:p.died,age:p.age,
+    gen:p.gen,orig:p.orig,race:p.race,sex:p.sex,status:p.status,arrived:p.arrived,insured:p.insured,
+    t:p.t,origin:p.origin,job:p.job,eduLvl:p.eduLvl,
+    wealth:p.wealth,peak:p.peakWealth,prestige:p.prestige,
+    sat:p.satN?p.satSum/p.satN:p.sat, kids:p.kids.length, friends:p.friends,
+    cause:p.cause, log:p.log, sur:p.sur, partner:p.partner,
+  });
+  if(archive.length>14000) archive.splice(0,2000);
+}
+
+/* ---------- personal events ---------- */
+function personalEvents(p){
+  const reg=REGIONS[p.reg], N=p.t, r=rnd();
+
+  if(p.age>=18 && p.age<66 && p.job>=0){
+    const j=JOBS[p.job];
+    // promotion
+    if(chance(0.055*(1+(N.consc-50)/90+(N.apt-50)/130)*RULES.traitPay)){
+      p.exp+=3; p.prestige+=3;
+      shock(p,5,`Promoted. More work, more money.`,"good");
+    }
+    // losing the job
+    if(chance(0.020*(2-reg.boom)*(1+(60-N.consc)/160)*(1+(p.sex==="m"?RACES[p.race].menGap*2.2*RULES.raceMobility:0)))){
+      const old=j.n; p.job=-1; p.income=0;
+      shock(p,-14,`Lost ${p.sex==="f"?"her":"his"} work as ${an(old)}.`,"bad");
+    }
+    // burnout
+    if(N.neuro>62 && chance(0.022*(N.neuro-55)/40)){
+      shock(p,-11,`Burned out. Stopped answering anyone for a while.`,"bad");
+      p.health-=3;
+    }
+    // a windfall inside the job
+    if(j.vary>1 && chance(0.028)){
+      const g=reg.med*(2+rnd()*22)*j.vary;
+      p.wealth+=g; shock(p,16,`${j.n==="founder"?"The company found its market":"The work finally landed"} — ${money(g)}.`,"good");
+    }
+    if(j.vary>1 && chance(0.05)){
+      shock(p,-9,`Another year of near-misses as ${an(j.n)}.`,"bad");
+    }
+  }
+
+  // career change — openness moves people
+  if(p.age>=22&&p.age<58&&chance(0.012*(1+(N.open-50)/55))){
+    const old=p.job>=0?JOBS[p.job].n:"nothing in particular";
+    assignJob(p);
+    if(p.job>=0&&JOBS[p.job].n!==old){
+      shock(p,3,`Left ${old} to try ${an(JOBS[p.job].n)}.`,"",1);
+    }
+  }
+  // migration
+  if(p.age>=18&&p.age<50&&chance(0.009*(1+(N.open-50)/45)*(1.6-reg.opp))){
+    const dest=REGIONS[ri(REGIONS.length)];
+    if(dest.id!==p.reg&&dest.opp>reg.opp){
+      REGIONS[p.reg].pop--; p.reg=dest.id; dest.pop++; p.moved++;
+      p.friends=Math.max(0,Math.round(p.friends*0.4));
+      shock(p,-4,`Left ${reg.name} for ${dest.name}, alone.`,"",2);
+    }
+  }
+  // friendship
+  if(chance(0.10*(1+(N.extra-50)/45)*(1+(N.agree-50)/90))){
+    p.friends++;
+    if(p.friends<=3||chance(0.3)) shock(p,4,`Made a friend.`,"good");
+  }
+  if(p.friends>0&&chance(0.055+(p.age>60?0.03:0))){
+    p.friends--; if(chance(0.4)) shock(p,-5,`Drifted away from someone.`,"bad");
+  }
+  // health shocks
+  if(chance(0.008+Math.max(0,p.age-38)*0.0011)){
+    const sev=6+ri(22); p.health-=sev;
+    const bill = reg.med*(p.insured?0.10+rnd()*0.25:0.6+rnd()*2.4);
+    p.wealth-=bill;
+    shock(p,-Math.round(sev*0.8),`Serious illness. ${p.insured?`Insured; the bill still came to ${money(bill)}.`:`No coverage. ${money(bill)} owed.`}`,"bad");
+    if(p.insured) p.health+=sev*0.45;
+    if(!p.insured && p.wealth<0){ shock(p,-14,`Went under on medical debt.`,"bad"); }
+  }
+  if(chance(0.0035*(p.job>=0?JOBS[p.job].risk:1))){
+    p.health-=10+ri(20); shock(p,-13,`Badly hurt in an accident.`,"bad");
+  }
+  // fortune and misfortune that has nothing to do with who they are
+  if(chance(0.004*RULES.luck)){
+    const g=reg.med*(1+rnd()*9); p.wealth+=g;
+    shock(p,12,`Unexpected money — ${money(g)}. No reason for it.`,"good");
+  }
+  if(chance(0.006*RULES.luck)){
+    const l=Math.min(Math.max(0,p.wealth)*(0.2+rnd()*0.7), reg.med*14);
+    if(l>reg.med*0.3){ p.wealth-=l; shock(p,-13,`Lost ${money(l)} — bad advice, worse timing.`,"bad"); }
+  }
+  // meaning, not money
+  if(chance(0.02*(1+(N.open-50)/50))){
+    shock(p,7,pick([`Took up ${pick(["painting","running","the violin","birdwatching","carpentry","chess"])}.`,
+      `Read something that rearranged ${p.sex==="f"?"her":"his"} thinking.`,
+      `Started going to the ${pick(["hall","temple","river","observatory"])} on ${pick(["Sundays","evenings"])}.`]),"good");
+  }
+  if(N.agree>62&&chance(0.02)) shock(p,6,`Spent the year looking after someone who needed it.`,"good");
+  if(N.agree<38&&chance(0.02)) shock(p,-6,`Fell out with ${pick(["a sibling","an old friend","the neighbours","everyone at work"])}.`,"bad");
+  if(N.neuro>68&&chance(0.03)) shock(p,-8,`A bad year in ${p.sex==="f"?"her":"his"} own head.`,"bad");
+  if(r<0.004) shock(p,-16,`${pick(["Robbed","Betrayed by someone close","Publicly humiliated","Falsely accused"])}.`,"bad");
+}
+
+/* ---------- pairing, children ---------- */
+const singles=REGIONS.map(()=>[]);
+function rebuildSingles(){
+  for(const a of singles) a.length=0;
+  for(const id of living){
+    const q=people.get(id);
+    if(!q.partner && q.age>=18 && q.age<75) singles[q.reg].push(id);
+  }
+}
+function tryPartner(p){
+  const N=p.t;
+  const ageWant=0.35+1.25*Math.exp(-Math.pow((p.age-26)/13,2));
+  const drive=0.085*ageWant*(1+(N.appeal-50)/70)*(1+(N.extra-50)/95)*(1+(N.agree-50)/130)
+              *(1+clamp(Math.log10(Math.max(1,p.wealth/2000)),0,2)*0.1)
+              *(REGIONS[p.reg].tradition*0.8+0.6);
+  if(!chance(clamp(drive,0,0.42))) return;
+  const pool=singles[p.reg];
+  if(pool.length<2) return;
+  for(let k=0;k<14;k++){
+    const q=people.get(pool[ri(pool.length)]);
+    if(!q||!q.alive||q.partner||q.id===p.id) continue;
+    if(q.age<19||Math.abs(q.age-p.age)>Math.max(7,p.age*0.22)) continue;
+    if(q.sex===p.sex&&!chance(0.06)) continue;
+    if(q.race!==p.race&&!chance(0.16)) continue;      // ~19% of US newlyweds marry out
+    if(q.mum&&q.mum===p.mum) continue;
+    p.partner=q.id; q.partner=p.id; p.wed=YEAR; q.wed=YEAR;
+    p.friends++; q.friends++;
+    shock(p,17,`Married ${q.name}.`,"good"); p.log[p.log.length-1].w=2;
+    shock(q,17,`Married ${p.name}.`,"good"); q.log[q.log.length-1].w=2;
+    return;
+  }
+}
+function maybeSplit(p){
+  if(rnd()>0.12) return;                 // pre-filter; strain is rescaled to match
+  const q=people.get(p.partner); if(!q||!q.alive) return;
+  const strain=(1/0.12)*0.014*(1+(p.t.neuro+q.t.neuro-100)/110)*(1+(100-p.t.agree-q.t.agree+0)/220)
+             *(2-REGIONS[p.reg].tradition);
+  if(chance(clamp(strain,0,0.09))){
+    p.partner=0;q.partner=0;p.exes++;q.exes++;
+    const split=(p.wealth+q.wealth)/2; p.wealth=split;q.wealth=split;
+    const yrs=Math.max(1,YEAR-(p.wed||YEAR-1));
+    shock(p,-20,`Separated from ${q.name} after ${yrs} year${yrs===1?"":"s"}.`,"bad"); p.log[p.log.length-1].w=2;
+    shock(q,-20,`Separated from ${p.name}.`,"bad"); q.log[q.log.length-1].w=2;
+  }
+}
+function maybeChild(p){
+  if(p.sex!=="f"||!p.partner||p.age<19||p.age>43) return;
+  const reg=REGIONS[p.reg];
+  const wealthDrag=clamp(1-(reg.opp-0.4)*0.32,0.62,1.18);
+  const crowd=clamp(1.55-POP/5000,0.18,1.4);         // a soft carrying capacity
+  const pr=0.235*wealthDrag*(1+reg.tradition*0.34)*Math.exp(-Math.pow((p.age-27)/11,2))
+           *(p.kids.length>=4?0.22:1)*crowd;
+  if(chance(pr)){
+    const c=birth(p.reg,p.id,p.partner,YEAR); births++;
+    shock(p,13,`Had a ${c.sex==="f"?"daughter":"son"}, ${c.name.split(" ")[0]}.`,"good"); p.log[p.log.length-1].w=2;
+    const d=people.get(p.partner);
+    if(d){ shock(d,12,`Became a father to ${c.name.split(" ")[0]}.`,"good"); d.log[d.log.length-1].w=2; }
+    if(chance(0.02*(1.8-reg.care))){ note(p,`The child did not survive the year.`,"bad",3); shock(p,-32,null); }
+  }
+}
+
+/* ---------- macro events ---------- */
+const MACRO=[
+  {n:"a long boom",     w:1.0, f:r=>{r.boom=1+0.18+rnd()*0.25; return `${r.name}: factories running hot, wages climbing.`}},
+  {n:"a hard recession",w:1.0, f:r=>{r.boom=1-0.16-rnd()*0.22; return `${r.name}: credit gone, hiring frozen.`}},
+  {n:"an epidemic",     w:0.5, f:r=>{r.epidemic=0.5+rnd()*0.9; return `${r.name}: fever spreading through the ports.`}},
+  {n:"unrest",          w:0.6, f:r=>{r.turmoil=0.5+rnd()*1.0; r.boom*=0.9; return `${r.name}: strikes, then soldiers in the square.`}},
+  {n:"a discovery",     w:0.7, f:r=>{r.opp=clamp(r.opp+0.05,0,1); r.boom=1+0.1+rnd()*0.2; return `${r.name}: a new industry appears out of nothing.`}},
+  {n:"a reform",        w:0.6, f:r=>{r.care=clamp(r.care+0.07,0,0.98); return `${r.name}: hospitals opened to everyone who can walk in.`}},
+  {n:"a bad harvest",   w:0.6, f:r=>{r.boom*=0.88; r.turmoil+=0.3; return `${r.name}: the harvest failed twice running.`}},
+  {n:"a quiet year",    w:2.0, f:r=>null},
+];
+function macroTick(){
+  for(const r of REGIONS){
+    r.boom += (1-r.boom)*0.30;                 // shocks fade
+    r.epidemic*=0.55; r.turmoil*=0.62;
+    if(r.epidemic<0.02)r.epidemic=0; if(r.turmoil<0.02)r.turmoil=0;
+    if(chance(0.055*r.vol)){
+      const tot=MACRO.reduce((s,m)=>s+m.w,0); let x=rnd()*tot,ev=MACRO[0];
+      for(const m of MACRO){ x-=m.w; if(x<=0){ev=m;break;} }
+      const line=ev.f(r);
+      if(line) pushFeed(line, ev.n==="a long boom"||ev.n==="a discovery"||ev.n==="a reform");
+    }
+  }
+}
+function pushFeed(text,good){
+  feedLines.unshift({y:YEAR,t:text,g:good});
+  if(feedLines.length>4) feedLines.pop();
+  feedDirty=true;
+}
+/* ---------- the year itself ---------- */
+let POP=0;
+const regMedianCache=new Array(REGIONS.length).fill(1);
+const samp=REGIONS.map(()=>new Float64Array(180)), sampN=new Int32Array(REGIONS.length);
+
+function tickYear(){
+  YEAR++;
+  macroTick();
+  REGIONS.forEach(r=>r.arrivals=0);
+  immigrate();
+  rebuildSingles();
+
+  // rank wealth per region — satisfaction is mostly relative.
+  // A 180-person reservoir sample gives the same median for far less work.
+  for(let i=0;i<REGIONS.length;i++) sampN[i]=0;
+  for(const id of living){
+    const p=people.get(id); if(p.age<25) continue;
+    const r=p.reg, n=sampN[r]++;
+    if(n<180) samp[r][n]=p.wealth;
+    else { const j=(rnd()*(n+1))|0; if(j<180) samp[r][j]=p.wealth; }
+  }
+  for(let i=0;i<REGIONS.length;i++){
+    const n=Math.min(sampN[i],180);
+    if(n>8){ const a=samp[i].subarray(0,n); a.sort(); regMedianCache[i]=Math.max(1,a[n>>1]); }
+  }
+
+  const dead=[];
+  for(let i=0;i<living.length;i++){
+    const p=people.get(living[i]);
+    p.age++;
+
+    // --- personality matures with age (real, measured drift) ---
+    if(p.age>14&&p.age<70&&chance(0.5)){
+      p.t.consc=c100(p.t.consc+0.10+gauss(0,0.5));
+      p.t.agree=c100(p.t.agree+0.06+gauss(0,0.5));
+      p.t.neuro=c100(p.t.neuro-0.06+gauss(0,0.5));
+      p.t.open =c100(p.t.open -(p.age>45?0.08:-0.04)+gauss(0,0.5));
+      p.t.extra=c100(p.t.extra-(p.age>50?0.05:0)+gauss(0,0.4));
+    }
+
+    // --- life stages ---
+    if(p.age===6) note(p,`Started school in ${REGIONS[p.reg].name}.`,"",1);
+    if(p.age===18){
+      const reg=REGIONS[p.reg];
+      const chanceEdu = clamp(0.08 + p.origin*0.55*RULES.originPay + (p.t.apt-50)/240*RULES.traitPay
+                        + (p.t.consc-50)/300*RULES.traitPay, 0, 0.94);
+      if(chance(chanceEdu)){
+        p.eduLvl = chance(0.30+ (p.t.apt-50)/300) ? 3 : 2;
+        p.workAge = p.eduLvl===3?25:22;
+        note(p,`Went on to ${p.eduLvl===3?"postgraduate study":"university"}.`,"good",2);
+      } else if(chance(0.35+p.origin*0.2)){
+        p.eduLvl=1; p.workAge=20; note(p,`Took a trade apprenticeship.`,"",1);
+      } else {
+        note(p,`Left school and started looking for work.`,"",1);
+      }
+    }
+    if(p.age===p.workAge){
+      assignJob(p);
+      if(p.job>=0) note(p,`First work: ${an(JOBS[p.job].n)}.`,"",2);
+    }
+    if(p.age>p.workAge&&p.age<66&&p.job<0&&chance(0.42*(p.sex==="m"?1-RACES[p.race].menGap*1.5*RULES.raceMobility:1))){
+      assignJob(p);
+      if(p.job>=0) shock(p,8,`Found work again as ${an(JOBS[p.job].n)}.`,"good");
+    }
+    if(p.age===65){ note(p,`Retired after ${p.exp|0} years of it.`,"",2); shock(p,p.wealth>regMedianCache[p.reg]*4?6:-6,null); }
+
+    // --- papers, language, coverage ---
+    if(p.gen===1){
+      if(p.english<99) p.english=c100(p.english+ (100-p.english)*0.055 + gauss(0,1.2));
+      if(p.status===1 && !p.natzd && YEAR-p.arrived>=5 && chance(0.11)){
+        p.status=0; p.natzd=true;
+        shock(p,10,`Became a citizen after ${YEAR-p.arrived} years.`,"good"); p.log[p.log.length-1].w=3;
+      }
+      if(p.status===2 && chance(0.006*RULES.enforcement)){
+        note(p,`Detained and removed. The record ends here.`,"bad",3);
+        p.removed=true;
+      }
+    }
+    if(p.age===65||p.age===18||p.jobChanged||(p.age%4)===(p.id%4)){
+      p.jobChanged=false;
+      const uninsBoost=(RACES[p.race].unins-0.07)*RULES.raceHealth;
+      p.insured = p.age>=65 ? true
+        : p.status===2 ? chance(0.28)
+        : (p.job>=0 && JOBS[p.job].pay>=0.85) ? chance(0.94-uninsBoost)
+        : chance(REGIONS[p.reg].care*0.72-uninsBoost);
+    }
+
+    // --- money ---
+    if(p.age>=18){ earn(p); spendAndSave(p); if(p.job>=0) p.exp++; }
+    else { p.wealth = (people.get(p.mum)?.wealth||0)*0.05; }
+    if(p.job>=0) p.prestige = Math.max(p.prestige, JOBS[p.job].prestige + Math.min(p.exp,30)*0.4);
+
+    // --- health ---
+    p.health -= p.age>32 ? (p.age-32)*0.055 + gauss(0,0.6) : gauss(-0.15,0.5);
+    p.health += (REGIONS[p.reg].care-0.5)*0.5;
+    p.health += (p.t.consc-50)*0.006 - Math.max(0,p.t.neuro-55)*0.010;
+    p.health += clamp(Math.log10(Math.max(1,p.wealth/4000))*0.12,-0.1,0.5);
+    if(REGIONS[p.reg].epidemic) p.health-=REGIONS[p.reg].epidemic*4;
+    p.health=clamp(p.health,0,100);
+
+    // --- events, love, children ---
+    if(p.age>=8) personalEvents(p);
+    if(p.age>=19&&!p.partner&&p.age<72) tryPartner(p);
+    else if(p.partner) { maybeSplit(p); maybeChild(p); }
+
+    // --- how it feels ---
+    p.shocks *= (1-RULES.treadmill);
+    if(Math.abs(p.shocks)<0.4) p.shocks=0;
+    const lw = Math.log10(Math.max(1,p.wealth));
+    const relWealth = clamp((lw-Math.log10(regMedianCache[p.reg]))*7,-14,16)*RULES.relative;
+    const absWealth = clamp((lw-4.6)*3.2,-8,9)*(2-RULES.relative);
+    const social = Math.min(p.friends,7)*1.5 + (p.partner?6:0) + Math.min(p.kids.length,3)*1.6;
+    const bodily = (p.health-62)*0.16;
+    const purpose = p.job>=0 ? (JOBS[p.job].prestige-40)*0.06 : -4;
+    p.mood = clamp(p.setpoint + p.shocks + relWealth + absWealth + social + bodily + purpose
+                   + gauss(0,2.2*RULES.luck), 0, 100);
+    p.sat = p.sat*0.72 + p.mood*0.28;
+    if(p.age>=15){ p.satSum+=p.sat; p.satN++; }
+
+    // --- leaving, or death ---
+    if(p.removed || outMigration(p)){
+      if(!p.removed) note(p,`Left the country after ${YEAR-p.arrived} years.`,"",3);
+      p.alive=false; p.died=YEAR; p.cause=p.removed?"removed":"returned home";
+      REGIONS[p.reg].pop--; dead.push(i); departures++;
+      continue;
+    }
+    if(mortality(p)){
+      let cause="old age";
+      if(p.health<25) cause="after long illness";
+      else if(REGIONS[p.reg].epidemic>0.3) cause="in the epidemic";
+      else if(REGIONS[p.reg].turmoil>0.5) cause="in the unrest";
+      else if(p.age<45) cause=pick(["suddenly","in an accident","of an illness nobody caught in time"]);
+      die(p,cause);
+      dead.push(i);
+    }
+  }
+  // compact the living list
+  if(dead.length){
+    for(let d=dead.length-1;d>=0;d--) living.splice(dead[d],1);
+    // release the very old dead from memory
+    if(people.size>living.length+16000){
+      let cut=people.size-living.length-12000;
+      for(const [id,p] of people){ if(!p.alive){ people.delete(id); if(--cut<=0) break; } }
+    }
+  }
+  // top the world up if it is emptying (migration from off-map)
+  if(living.length<3600){
+    for(let k=0;k<70;k++){
+      const r=REGIONS[ri(REGIONS.length)];
+      const p=birth(r.id,0,0,YEAR-18-ri(22)); p.age=YEAR-p.born;
+      if(p.age>=18){ p.eduLvl=chance(0.3)?2:chance(0.5)?1:0; assignJob(p); }
+      births++;
+    }
+  }
+  POP=living.length;
+}
+
+/* ---------- seeding the first world ---------- */
+function seedWorld(n){
+  for(let i=0;i<n;i++){
+    // realistic-ish age pyramid: more young than old
+    const age=Math.min(92,Math.floor(Math.pow(rnd(),1.55)*88));
+    const r=REGIONS[weightedRegion()];
+    const p=birth(r.id,0,0,YEAR-age);
+    p.age=age;
+    // match each division's foreign-born share, plus a second generation behind it
+    const roll=rnd();
+    if(roll<r.fb && age>=4){
+      const st=pickStream();
+      p.gen=1; p.orig=st.o; p.arrived=YEAR-Math.min(age-2,ri(30));
+      p.status = chance(st.undoc*RULES.undocShare*0.8)?2:(chance(0.55)?0:1);
+      p.race = STREAM_RACE[st.o];
+      if(p.status===0) p.natzd=true;
+      p.english=c100(gauss(st.eng*100,18));
+      p.sur=makeSurname(st.o); p.name=makeFirst(st.o,p.sex)+" "+p.sur;
+      note(p,`Came to the ${r.name} from ${ORIGINS[st.o].n} in ${p.arrived}.`,"",3);
+      if(p.status===2) note(p,`No papers.`,"bad",2);
+    } else if(roll<r.fb+0.11){
+      const st=pickStream();
+      p.gen=2; p.orig=st.o; p.race=STREAM_RACE[st.o];
+      p.sur=makeSurname(st.o); p.name=makeFirst(chance(0.5)?st.o:0,p.sex)+" "+p.sur;
+    }
+    p.health=clamp(p.health-(age>32?(age-32)*0.5:0),4,100);
+    if(age>=18){
+      p.eduLvl = chance(clamp(0.06+p.origin*0.42,0,0.9)) ? (chance(0.3)?3:2) : (chance(0.4)?1:0);
+      assignJob(p);
+      p.exp=Math.max(0,age-18-ri(4));
+      earn(p);
+      p.wealth=Math.max(0,p.income*(age-18)*(0.10+rnd()*0.42)*(0.25+p.origin*0.75));
+      p.peakWealth=p.wealth;
+      if(p.job>=0) p.prestige=JOBS[p.job].prestige;
+      note(p,`Grew up in ${r.name}.`,"",1);
+      if(p.job>=0) note(p,`Working as ${an(JOBS[p.job].n)}.`,"",1);
+    }
+    p.friends=Math.max(0,Math.round(gauss(2+ (p.t.extra-50)/25,1.6)));
+  }
+  // pair some of them off so the first generation has families
+  for(const id of living){
+    const p=people.get(id);
+    if(p.age>=24&&!p.partner&&chance(0.62)) tryPartner(p);
+  }
+  POP=living.length;
+}
+function weightedRegion(){
+  const w=REGIONS.map(r=>r.share);
+  const tot=w.reduce((a,b)=>a+b,0); let x=rnd()*tot;
+  for(let i=0;i<w.length;i++){ x-=w[i]; if(x<=0) return i; }
+  return 0;
+}
+
+/* ---------- formatting ---------- */
+function money(v){
+  const a=Math.abs(v), s=v<0?"−":"";
+  if(a>=1e9) return s+"⌀"+(a/1e9).toFixed(1)+"bn";
+  if(a>=1e6) return s+"⌀"+(a/1e6).toFixed(a>=1e7?0:1)+"m";
+  if(a>=1e3) return s+"⌀"+Math.round(a/1e3)+"k";
+  return s+"⌀"+Math.round(a);
+}
+/* ============================================================
+   5. DRAWING THE COUNTRY
+   The map is rasterised one pixel at a time: each screen pixel is
+   projected back to a longitude and latitude and looked up in a
+   468x256 division grid. That is what gives it a placed-by-hand
+   look rather than a smooth vector fill.
+   ============================================================ */
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d",{alpha:false});
+const off=document.createElement("canvas"), octx=off.getContext("2d");
+const PX=3;
+let BW=0,BH=0,img=null,buf=null;
+let dragging=false, lastX=0,lastY=0, dragMoved=0;
+let mode="map", selReg=-1, hoverReg=-1;
+
+function resize(){
+  const r=cv.getBoundingClientRect();
+  cv.width=Math.max(1,Math.floor(r.width*devicePixelRatio));
+  cv.height=Math.max(1,Math.floor(r.height*devicePixelRatio));
+  BW=Math.max(2,Math.ceil(r.width/PX)); BH=Math.max(2,Math.ceil(r.height/PX));
+  off.width=BW; off.height=BH;
+  img=octx.createImageData(BW,BH); buf=new Uint32Array(img.data.buffer);
+  ctx.imageSmoothingEnabled=false; octx.imageSmoothingEnabled=false;
+  if(mode==="map") fitCountry();
+}
+function fitCountry(){
+  const wSpan=(LON1-LON0)+1.5;
+  const hSpan=((LAT1-LAT0)+1.5)*(BW/BH)/KX;
+  VIEW.span=Math.max(wSpan,hSpan);
+  VIEW.lon=(LON0+LON1)/2; VIEW.lat=(LAT0+LAT1)/2;
+}
+const RGB=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
+function hex2rgb(h){ return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]; }
+const regRGB=REGIONS.map(r=>hex2rgb(r.hue));
+
+/* ---------- immigration ----------
+   Stream weights approximate recent arrival composition; education
+   and English shares approximate ACS figures by origin. Streams
+   differ enormously, which is the point — "immigrants" is not one
+   group and modelling them as one would hide everything. */
+const STREAM=[
+ {o:1, w:20, deg:0.09, eng:0.22, undoc:0.42},
+ {o:2, w:12, deg:0.11, eng:0.28, undoc:0.50},
+ {o:3, w:9,  deg:0.22, eng:0.55, undoc:0.28},
+ {o:4, w:8,  deg:0.36, eng:0.52, undoc:0.24},
+ {o:5, w:7,  deg:0.55, eng:0.50, undoc:0.10},
+ {o:6, w:8,  deg:0.75, eng:0.82, undoc:0.06},
+ {o:7, w:4,  deg:0.50, eng:0.78, undoc:0.08},
+ {o:8, w:3,  deg:0.32, eng:0.44, undoc:0.09},
+ {o:9, w:2,  deg:0.58, eng:0.55, undoc:0.07},
+ {o:10,w:3,  deg:0.42, eng:0.72, undoc:0.14},
+ {o:11,w:2,  deg:0.34, eng:0.60, undoc:0.16},
+ {o:12,w:4,  deg:0.48, eng:0.70, undoc:0.10},
+ {o:13,w:4,  deg:0.42, eng:0.62, undoc:0.10},
+ {o:14,w:4,  deg:0.50, eng:0.88, undoc:0.05},
+];
+const STREAM_TOT=STREAM.reduce((s,x)=>s+x.w,0);
+
+function pickStream(){
+  let x=rnd()*STREAM_TOT;
+  for(const s of STREAM){ x-=s.w; if(x<=0) return s; }
+  return STREAM[0];
+}
+/* Immigrants do not settle at random. They over-select places with
+   high opportunity — the mechanism Abramitzky & Boustan identify as
+   the main source of the second generation's advantage. */
+function pickDestination(bias){
+  const w=REGIONS.map(r=>r.share*(1+r.fb*4)*Math.pow(1+r.mob,bias*3));
+  const tot=w.reduce((a,b)=>a+b,0); let x=rnd()*tot;
+  for(let i=0;i<w.length;i++){ x-=w[i]; if(x<=0) return i; }
+  return 4;
+}
+function immigrate(){
+  const n=Math.round(living.length*RULES.migration*(0.55+rnd()));
+  for(let k=0;k<n;k++){
+    const st=pickStream();
+    const reg=pickDestination(RULES.settleBias);
+    const age=chance(0.16) ? 2+ri(16) : 18+Math.floor(Math.pow(rnd(),1.5)*32);
+    const p=birth(reg,0,0,YEAR-age);
+    p.age=age; p.gen=1; p.orig=st.o; p.arrived=YEAR;
+    p.status = chance(st.undoc*RULES.undocShare) ? 2 : 1;
+    p.race = STREAM_RACE[st.o];
+    p.english = c100(gauss(st.eng*100, 18));
+    p.sur=makeSurname(st.o); p.name=makeFirst(st.o,p.sex)+" "+p.sur;
+    p.wealth = Math.max(0, gauss(REGIONS[reg].med*0.10, REGIONS[reg].med*0.12));
+    // migrating is selective: arrivals are healthier than the people they left and the people they join
+    p.t.vigor=c100(p.t.vigor+14); p.health=c100(p.health+9);
+    p.friends = 1+ri(2);
+    if(age>=18){
+      p.eduLvl = chance(st.deg) ? (chance(0.28)?3:2) : (chance(0.34)?1:0);
+      p.workAge=18; assignJob(p);
+      note(p,`Arrived in the ${REGIONS[reg].name} from ${ORIGINS[st.o].n}, age ${age}.`,"",3);
+      if(p.eduLvl>=2) note(p,`Holds a degree from ${ORIGINS[st.o].n}. It counts for less here at first.`,"",1);
+      if(p.status===2) note(p,`No papers. Half the jobs are closed and none of the safety net is open.`,"bad",2);
+      if(p.job>=0) note(p,`Started work as ${an(JOBS[p.job].n)}.`,"",1);
+    } else {
+      note(p,`Arrived from ${ORIGINS[st.o].n} as a child, age ${age}.`,"",3);
+    }
+    REGIONS[reg].arrivals++;
+  }
+  if(n>0 && chance(0.10)){
+    const top=REGIONS.reduce((a,b)=>b.arrivals>a.arrivals?b:a);
+    pushFeed(`${n.toLocaleString()} people arrived this year. Most went to the ${top.name}.`,true);
+  }
+}
+/* Return migration and removals: the foreign-born population can shrink */
+function outMigration(p){
+  if(p.gen!==1||p.age<18) return false;
+  const years=YEAR-p.arrived;
+  let q=0.012*Math.exp(-years/9);                       // most departures are early
+  if(p.status===2) q+=0.010*RULES.enforcement;
+  if(p.wealth<REGIONS[p.reg].med*0.1) q*=1.5;
+  if(p.partner||p.kids.length) q*=0.35;
+  return chance(q);
+}
+
+/* ---------- how being foreign-born shows up in a paycheck ----------
+   Arrival gap closes with time in country but does not fully close;
+   the second generation starts with no gap at all. */
+function immigrantWageFactor(p){
+  if(p.gen!==1) return 1;
+  const years=Math.max(0,YEAR-p.arrived);
+  const closes=1-Math.exp(-years/11);
+  let gap=(p.status===2?0.46:0.30)*(1-closes*0.72);
+  gap += (1-p.english/100)*0.14*(1-closes*0.5);
+  return clamp(1-gap*RULES.arrivalGap,0.30,1);
+}
+/* Foreign credentials are discounted on arrival and revalued slowly */
+function effectiveEdu(p){
+  if(p.gen!==1||p.eduLvl<2) return p.eduLvl;
+  const years=YEAR-p.arrived;
+  if(years<3&&chance(0.75)) return 1;
+  if(years<8&&chance(0.35)) return 1;
+  return p.eduLvl;
+}
+const LICENSED=new Set(["physician","lawyer","teacher","nurse","pilot","civil servant","accountant"]);
+
+/* ============================================================
+   DRAWING THE COUNTRY
+   ============================================================ */
+const METROS=[
+ [-74.0,40.7,1.00],[-118.2,34.05,0.95],[-87.6,41.9,0.82],[-96.8,32.8,0.76],[-95.4,29.8,0.74],
+ [-77.0,38.9,0.66],[-80.2,25.8,0.68],[-75.2,39.95,0.63],[-84.4,33.75,0.66],[-112.1,33.4,0.61],
+ [-71.06,42.36,0.60],[-122.4,37.77,0.60],[-122.3,47.6,0.56],[-83.05,42.33,0.50],[-93.3,44.98,0.50],
+ [-105.0,39.74,0.50],[-117.16,32.72,0.48],[-82.46,27.95,0.45],[-90.2,38.6,0.41],[-80.84,35.23,0.43],
+ [-122.7,45.5,0.41],[-115.14,36.17,0.40],[-111.9,40.76,0.36],[-94.58,39.1,0.36],[-90.07,29.95,0.33],
+ [-86.78,36.16,0.36],[-90.05,35.15,0.31],[-97.5,35.47,0.31],[-98.5,29.42,0.46],[-97.74,30.27,0.43],
+ [-81.38,28.54,0.41],[-81.7,41.5,0.36],[-80.0,40.44,0.33],[-86.16,39.77,0.34],[-83.0,39.96,0.34],
+ [-87.9,43.04,0.31],[-116.2,43.6,0.23],[-106.6,35.08,0.26],[-95.94,41.26,0.26],[-77.44,37.54,0.29],
+ [-78.64,35.78,0.31],[-81.66,30.33,0.31],[-86.8,33.52,0.26],[-85.76,38.25,0.26],[-121.49,38.58,0.36],
+ [-119.8,29.0,0.30],[-107.4,26.1,0.28]
+];
+const lights=new Uint8Array(GW*GH);
+(function buildLights(){
+  for(let j=0;j<GH;j++){
+    const lat=LAT1-(j+0.5)*(LAT1-LAT0)/GH;
+    for(let i=0;i<GW;i++){
+      const k=j*GW+i; if(owner[k]<0) continue;
+      const lon=LON0+(i+0.5)*(LON1-LON0)/GW;
+      let v=8;
+      for(const m of METROS){
+        const dx=(lon-m[0])*KX, dy=lat-m[1], d2=dx*dx+dy*dy;
+        if(d2<16) v+=m[2]*300*Math.exp(-d2/1.15);
+      }
+      lights[k]=Math.min(255,v);
+    }
+  }
+})();
+
+const VIEW={lon:(LON0+LON1)/2, lat:(LAT0+LAT1)/2+1.2, span:LON1-LON0+1};
+function proj(){ return BW/(VIEW.span*KX); }
+function unproj(px,py){
+  const k=proj();
+  return [VIEW.lon+(px-BW/2)/(KX*k), VIEW.lat-(py-BH/2)/k];
+}
+function cellAt(lon,lat){
+  if(lon<LON0||lon>LON1||lat<LAT0||lat>LAT1) return -1;
+  const i=((lon-LON0)/(LON1-LON0)*GW)|0, j=((LAT1-lat)/(LAT1-LAT0)*GH)|0;
+  if(i<0||i>=GW||j<0||j>=GH) return -1;
+  return j*GW+i;
+}
+function drawMap(time){
+  const k=proj(), flick=time*0.004;
+  const invx=1/(KX*k), invy=1/k;
+  for(let py=0;py<BH;py++){
+    const lat=VIEW.lat-(py-BH/2)*invy;
+    const rowBase=py*BW;
+    const j=((LAT1-lat)/(LAT1-LAT0)*GH)|0;
+    const inLat = j>=0&&j<GH;
+    for(let px=0;px<BW;px++){
+      const lon=VIEW.lon+(px-BW/2)*invx;
+      let r,g,b;
+      if(!inLat||lon<LON0||lon>LON1){ r=7;g=11;b=20; }
+      else{
+        const i=((lon-LON0)/(LON1-LON0)*GW)|0;
+        const cell=j*GW+i;
+        const o=(i<0||i>=GW)?-1:owner[cell];
+        if(o<0){
+          const t=((i*7+j*13)%11);
+          r=10+t; g=18+t; b=34+t*1.4;
+        } else {
+          const c=regRGB[o], reg=REGIONS[o];
+          let s=0.84+shade[cell]*0.065;
+          const iR=i<GW-1?i+1:i, jD=j<GH-1?j+1:j;
+          if(owner[j*GW+iR]!==o||owner[jD*GW+i]!==o) s*=0.58;
+          if(o===hoverReg) s*=1.30;
+          if(o===selReg) s*=1.45;
+          if(reg.turmoil>0.3) s*=1.05;
+          r=c[0]*s; g=c[1]*s; b=c[2]*s;
+          const L=lights[cell];
+          if(L>18 && ((i*5+j*3)%2)===0){
+            const f=(0.45+0.55*Math.sin(flick+i*0.8+j*1.4))*Math.min(1,L/150);
+            r=r*(1-f*0.85)+240*f*0.85; g=g*(1-f*0.85)+192*f*0.85; b=b*(1-f*0.85)+76*f*0.85;
+          }
+        }
+      }
+      buf[rowBase+px]=RGB(clamp(r,0,255)|0,clamp(g,0,255)|0,clamp(b,0,255)|0);
+    }
+  }
+}
+
+/* ---------- region view ---------- */
+let stageCrowd=[];   // {id,x,y,vx,dir,f}
+function buildCrowd(){
+  stageCrowd=[];
+  if(selReg<0) return;
+  const pool=[];
+  for(const id of living){ const p=people.get(id); if(p.reg===selReg) pool.push(id); }
+  // sample so the scene stays readable at 5,000 people
+  const n=Math.min(pool.length,150);
+  for(let i=0;i<n;i++){
+    const id=pool[(rnd()*pool.length)|0];
+    if(stageCrowd.some(c=>c.id===id)) continue;
+    stageCrowd.push({id,x:rnd()*BW,y:BH*0.42+rnd()*BH*0.46,vx:(rnd()<.5?-1:1)*(0.05+rnd()*0.12),f:rnd()*100});
+  }
+}
+function pxRect(x,y,w,h,c){
+  x|=0;y|=0;
+  for(let j=0;j<h;j++){ const yy=y+j; if(yy<0||yy>=BH)continue;
+    for(let i2=0;i2<w;i2++){ const xx=x+i2; if(xx<0||xx>=BW)continue; buf[yy*BW+xx]=c; } }
+}
+function drawRegion(time){
+  const reg=REGIONS[selReg], c=regRGB[selReg];
+  // sky graded by the state of the place
+  const bad=clamp(reg.turmoil+reg.epidemic,0,1);
+  for(let y=0;y<BH;y++){
+    const t=y/BH;
+    let r,g,b;
+    if(t<0.42){
+      const k=t/0.42;
+      r=18+k*40+bad*55; g=26+k*46; b=52+k*44;
+      if(reg.boom>1.08){ r+=16;g+=12; }
+    } else { r=c[0]*(0.42+ (t-0.42)*0.5); g=c[1]*(0.42+(t-0.42)*0.5); b=c[2]*(0.38+(t-0.42)*0.4); }
+    const row=RGB(clamp(r,0,255)|0,clamp(g,0,255)|0,clamp(b,0,255)|0);
+    for(let x=0;x<BW;x++) buf[y*BW+x]=row;
+  }
+  // horizon buildings, deterministic per region
+  const H=BH*0.42;
+  let bx=0, s=selReg*977+11;
+  while(bx<BW){
+    s=(s*1103515245+12345)&0x7fffffff;
+    const w=4+ (s%9), h=6+((s>>4)%Math.max(6,Math.round(28*reg.opp)));
+    const dark=RGB(18+(s%9),24+(s%11),38+(s%14));
+    pxRect(bx,H-h,w,h+2,dark);
+    for(let wy=H-h+2; wy<H-1; wy+=3)
+      for(let wx=bx+1; wx<bx+w-1; wx+=2)
+        if(((wx*7+wy*13+selReg)%5)<2) buf[(wy|0)*BW+(wx|0)]=RGB(230,180,70);
+    bx+=w+1+(s%3);
+  }
+  // ground speckle
+  for(let y=(H|0)+2;y<BH;y++) for(let x=0;x<BW;x++)
+    if(((x*13+y*7)%17)===0) buf[y*BW+x]=RGB(clamp(c[0]*0.55,0,255)|0,clamp(c[1]*0.55,0,255)|0,clamp(c[2]*0.5,0,255)|0);
+
+  // the people
+  stageCrowd.sort((a,b)=>a.y-b.y);
+  for(const w of stageCrowd){
+    const p=people.get(w.id);
+    if(!p||!p.alive){ w.dead=true; continue; }
+    w.x+=w.vx*(p.age<12?1.5:p.age>66?0.5:1);
+    if(w.x<2||w.x>BW-4) w.vx*=-1;
+    w.f+=0.09;
+    drawPerson(w,p,time);
+  }
+  if(stageCrowd.some(w=>w.dead)) { stageCrowd=stageCrowd.filter(w=>!w.dead); if(stageCrowd.length<110) topUpCrowd(); }
+}
+function topUpCrowd(){
+  const pool=[];
+  for(const id of living){ const p=people.get(id); if(p.reg===selReg) pool.push(id); }
+  for(let i=0;i<20&&pool.length;i++){
+    const id=pool[(rnd()*pool.length)|0];
+    if(!stageCrowd.some(c=>c.id===id))
+      stageCrowd.push({id,x:rnd()*BW,y:BH*0.42+rnd()*BH*0.46,vx:(rnd()<.5?-1:1)*(0.05+rnd()*0.12),f:rnd()*100});
+  }
+}
+const SKIN=[[236,196,160],[214,166,124],[176,124,86],[126,84,58],[92,60,42],[244,214,186]];
+function drawPerson(w,p,time){
+  const h=p.age<5?5:p.age<13?7:p.age<18?9:10;
+  const scale=1;
+  const x=w.x|0, y=(w.y-h)|0;
+  const sk=SKIN[p.id%SKIN.length];
+  const grey=p.age>58;
+  const hairSeed=(p.id*37)%360;
+  const hair = grey ? [190,190,196] : [40+ (hairSeed%60), 28+(hairSeed%45), 22+(hairSeed%38)];
+  const shirtH=(p.id*61)%360;
+  const shirt=hsv(shirtH, 0.42+((p.id%5)/14), 0.55+ (p.mood/260));
+  const skinC=RGB(sk[0],sk[1],sk[2]);
+  const hairC=RGB(hair[0],hair[1],hair[2]);
+  const shirtC=RGB(shirt[0],shirt[1],shirt[2]);
+  const legC=RGB(46,52,74);
+  const bob=(Math.sin(w.f)>0)?0:1;
+  // shadow
+  pxRect(x-1,y+h,4,1,RGB(12,16,26));
+  // head
+  pxRect(x,y,3,3,skinC);
+  pxRect(x,y-1,3,1,hairC);
+  if(p.sex==="f") pxRect(x-1,y,1,2,hairC);
+  // body
+  const bodyH=h-5;
+  pxRect(x,y+3,3,bodyH,shirtC);
+  // arms
+  pxRect(x-1,y+3+bob,1,2,skinC); pxRect(x+3,y+4-bob,1,2,skinC);
+  // legs
+  pxRect(x,y+3+bodyH,1,2,legC); pxRect(x+2,y+3+bodyH,1,2,legC);
+  // selection ring
+  if(p.id===selPerson){
+    const t=0.5+0.5*Math.sin(time*0.006);
+    const ring=RGB(232,179,60);
+    pxRect(x-2,y-3,7,1,ring); pxRect(x-2,y+h+1,7,1,ring);
+    pxRect(x-2,y-3,1,h+5,ring); pxRect(x+4,y-3,1,h+5,ring);
+  }
+  w.hitY=y; w.hitH=h;
+}
+function hsv(h,s,v){
+  h=(h%360)/60; const i=Math.floor(h), f=h-i;
+  const pv=v*(1-s), q=v*(1-s*f), t=v*(1-s*(1-f));
+  let r,g,b;
+  switch(i%6){case 0:r=v;g=t;b=pv;break;case 1:r=q;g=v;b=pv;break;case 2:r=pv;g=v;b=t;break;
+    case 3:r=pv;g=q;b=v;break;case 4:r=t;g=pv;b=v;break;default:r=v;g=pv;b=q;}
+  return [r*255|0,g*255|0,b*255|0];
+}
+/* ============================================================
+   6. LOOKING AROUND
+   ============================================================ */
+const stage=document.getElementById("stage"), tipEl=document.getElementById("tip");
+const backBtn=document.getElementById("backBtn"), hintEl=document.getElementById("hint");
+const labelEl=document.getElementById("stageLabel");
+let selPerson=0, transition=0, transTarget=0, pendingReg=-1;
+const REDUCED=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+function toBuf(ev){
+  const r=cv.getBoundingClientRect();
+  return {x:(ev.clientX-r.left)/PX, y:(ev.clientY-r.top)/PX};
+}
+function regionAt(bx,by){
+  const [lon,lat]=unproj(bx,by);
+  const k=cellAt(lon,lat);
+  return k<0?-1:owner[k];
+}
+function personAt(bx,by){
+  let best=0,bd=64;
+  for(const w of stageCrowd){
+    const d=(w.x+1.5-bx)**2 + (w.hitY+w.hitH*0.5-by)**2;
+    if(d<bd){bd=d;best=w.id;}
+  }
+  return best;
+}
+
+stage.addEventListener("pointerdown",e=>{
+  if(e.target===backBtn) return;
+  dragging=true;dragMoved=0;lastX=e.clientX;lastY=e.clientY;
+  cv.setPointerCapture?.(e.pointerId);
+});
+stage.addEventListener("pointermove",e=>{
+  const b=toBuf(e);
+  if(dragging&&mode==="map"){
+    const dx=e.clientX-lastX, dy=e.clientY-lastY;
+    dragMoved+=Math.abs(dx)+Math.abs(dy);
+    const k=proj();
+    VIEW.lon-=dx/PX/(KX*k); VIEW.lat+=dy/PX/k;
+    lastX=e.clientX;lastY=e.clientY;
+    return;
+  }
+  const rect=stage.getBoundingClientRect();
+  if(mode==="map"){
+    const r=regionAt(b.x,b.y);
+    hoverReg=r;
+    if(r>=0){
+      tipEl.textContent=`${REGIONS[r].name} · ${REGIONS[r].pop.toLocaleString()} living`;
+      tipEl.style.left=e.clientX-rect.left+"px"; tipEl.style.top=e.clientY-rect.top+"px";
+      tipEl.style.opacity=1; stage.style.cursor="pointer";
+    } else { tipEl.style.opacity=0; stage.style.cursor="grab"; }
+  } else {
+    const pid=personAt(b.x,b.y);
+    const q=pid&&people.get(pid);
+    if(q){
+      tipEl.textContent=`${q.name}, ${q.age}`;
+      tipEl.style.left=e.clientX-rect.left+"px"; tipEl.style.top=e.clientY-rect.top+"px";
+      tipEl.style.opacity=1; stage.style.cursor="pointer";
+    } else { tipEl.style.opacity=0; stage.style.cursor="default"; }
+  }
+});
+stage.addEventListener("wheel",e=>{
+  if(mode!=="map") return;
+  e.preventDefault();
+  const bb=toBuf(e), before=unproj(bb.x,bb.y);
+  VIEW.span=clamp(VIEW.span*(e.deltaY>0?1.12:0.89),7,(LON1-LON0)*1.7);
+  const after=unproj(bb.x,bb.y);
+  VIEW.lon+=before[0]-after[0]; VIEW.lat+=before[1]-after[1];
+},{passive:false});
+addEventListener("pointerup",e=>{
+  if(!dragging) return; dragging=false;
+  if(dragMoved>6) return;
+  const b=toBuf(e);
+  if(mode==="map"){
+    const r=regionAt(b.x,b.y);
+    if(r>=0) enterRegion(r);
+  } else {
+    const pid=personAt(b.x,b.y);
+    if(pid){ selPerson=pid; lastPersonSig=""; showTab("person"); renderPerson(); }
+  }
+});
+stage.addEventListener("pointerleave",()=>{tipEl.style.opacity=0;hoverReg=-1;});
+
+function enterRegion(r){
+  pendingReg=r;
+  animFrom={lon:VIEW.lon,lat:VIEW.lat,span:VIEW.span};
+  animTo={lon:REGIONS[r].c[0],lat:REGIONS[r].c[1],span:15};
+  transTarget=1;
+  if(REDUCED){ transition=1; finishEnter(); }
+}
+let animFrom=null,animTo=null;
+function finishEnter(){
+  selReg=pendingReg; mode="region"; transition=0; transTarget=0;
+  buildCrowd();
+  backBtn.style.display="block";
+  hintEl.textContent="click anyone to read their life";
+  labelEl.innerHTML=`DIVISION<b>${REGIONS[selReg].name}</b>`;
+  lastRegionSig=""; showTab("region"); renderRegion();
+}
+backBtn.addEventListener("click",()=>{
+  mode="map"; selReg=-1;
+  fitCountry();
+  backBtn.style.display="none";
+  hintEl.textContent="drag to pan · scroll to zoom · click a division";
+  labelEl.innerHTML=`THE COUNTRY<b>United States</b>`;
+});
+
+/* ---------- main loop ---------- */
+let speed=1, acc=0, lastT=performance.now(), feedDirty=true;
+const YPS={0:0,1:1.2,4:5,12:16};
+document.querySelectorAll(".speeds button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    speed=+b.dataset.sp;
+    document.querySelectorAll(".speeds button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  });
+});
+
+function frame(now){
+  const dt=Math.min(120,now-lastT); lastT=now;
+  // simulation clock
+  if(speed>0){
+    acc+=dt/1000*YPS[speed];
+    let n=0;
+    while(acc>=1&&n<2){ acc-=1; tickYear(); n++; }
+    if(n){ refreshTop(); if(now-lastUI>380){ lastUI=now; refreshPanes(); } }
+  }
+  // camera
+  if(transTarget>0&&mode==="map"){
+    transition=Math.min(1,transition+dt/620);
+    const e=transition<0.5?2*transition*transition:1-Math.pow(-2*transition+2,2)/2;
+    VIEW.lon=animFrom.lon+(animTo.lon-animFrom.lon)*e;
+    VIEW.lat=animFrom.lat+(animTo.lat-animFrom.lat)*e;
+    VIEW.span=animFrom.span+(animTo.span-animFrom.span)*e;
+    if(transition>=1) finishEnter();
+  }
+  // paint
+  if(mode==="map") drawMap(now); else drawRegion(now);
+  octx.putImageData(img,0,0);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(off,0,0,BW,BH,0,0,cv.width,cv.height);
+  if(transTarget>0&&mode==="map"){
+    ctx.fillStyle=`rgba(7,11,20,${transition*transition*0.8})`;
+    ctx.fillRect(0,0,cv.width,cv.height);
+  }
+  if(feedDirty) paintFeed();
+  requestAnimationFrame(frame);
+}
+let lastUI=0;
+
+/* ---------- top readouts + world feed ---------- */
+function refreshTop(){
+  document.getElementById("clock").textContent="YEAR "+YEAR;
+  document.getElementById("rPop").textContent=POP.toLocaleString();
+  document.getElementById("rBorn").textContent=births.toLocaleString();
+  document.getElementById("rDied").textContent=deaths.toLocaleString();
+  document.getElementById("rDone").textContent=archive.length.toLocaleString();
+}
+function paintFeed(){
+  const el=document.getElementById("feed");
+  el.innerHTML=feedLines.map((f,i)=>
+    `<div class="fl" style="opacity:${0.9-i*0.22}"><span class="yr">${f.y}</span><b style="color:${f.g?'var(--moss)':'var(--rust)'}">▪</b> ${f.t}</div>`
+  ).join("");
+  feedDirty=false;
+}
+/* ============================================================
+   7. THE INSPECTOR
+   ============================================================ */
+let tab="person";
+document.querySelectorAll("#tabs button").forEach(b=>{
+  b.addEventListener("click",()=>showTab(b.dataset.tab));
+});
+function showTab(t){
+  tab=t;
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));
+  document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==="pane-"+t));
+  refreshPanes(true);
+}
+function refreshPanes(force){
+  if(tab==="person") renderPerson();
+  else if(tab==="region") renderRegion();
+  else if(tab==="findings") renderFindings(force);
+}
+const TRAITS=[["open","Openness"],["consc","Conscientiousness"],["extra","Extraversion"],
+  ["agree","Agreeableness"],["neuro","Neuroticism"],["apt","Aptitude"],["vigor","Constitution"],["appeal","Appeal"]];
+const TCOL={open:"violet",consc:"amber",extra:"",agree:"moss",neuro:"rust",apt:"",vigor:"moss",appeal:"violet"};
+
+function bar(label,val,cls,mark){
+  return `<div class="bar"><div class="lab"><span>${label}</span><b>${Math.round(val)}</b></div>
+  <div class="track"><div class="fill ${cls||""}" style="width:${clamp(val,0,100)}%"></div>
+  ${mark!=null?`<div class="setpoint" style="left:${clamp(mark,0,100)}%"></div>`:""}</div></div>`;
+}
+function traitWord(p){
+  const t=p.t, out=[];
+  if(t.consc>66)out.push("disciplined"); else if(t.consc<34)out.push("scattered");
+  if(t.extra>66)out.push("outgoing"); else if(t.extra<34)out.push("solitary");
+  if(t.agree>66)out.push("warm"); else if(t.agree<34)out.push("prickly");
+  if(t.neuro>66)out.push("anxious"); else if(t.neuro<34)out.push("unflappable");
+  if(t.open>66)out.push("restless"); else if(t.open<34)out.push("settled");
+  return out;
+}
+let lastPersonSig="";
+function renderPerson(){
+  const el=document.getElementById("pane-person");
+  const p=selPerson&&people.get(selPerson);
+  const sig=p?`${p.id}|${p.log.length}|${p.age}|${Math.round(p.wealth)}|${Math.round(p.mood)}`:"none";
+  if(sig===lastPersonSig) return;
+  lastPersonSig=sig;
+  const keepScroll=el.scrollTop;
+  if(!p){
+    el.innerHTML=`<div class="empty">No one selected yet. Pick a division on the map, then click a figure — you'll get everything that ever happened to them, in order.</div>`;
+    return;
+  }
+  const reg=REGIONS[p.reg], j=p.job>=0?JOBS[p.job]:null;
+  const med=regMedianCache[p.reg]||reg.med;
+  const rank=p.wealth/med;
+  const rows=[...p.log].reverse().map(e=>{
+    const cls=(e.k==="good"?"good":e.k==="bad"?"bad":"")+(e.w>=2?" big":"")+(e.w<1?" faint":"");
+    return `<div class="ev ${cls}"><div class="when">${e.y} · AGE ${e.a}</div><div class="txt">${e.t}</div></div>`;
+  }).join("");
+  const partner=p.partner&&people.get(p.partner);
+  const kidLinks=p.kids.map(k=>{const c=people.get(k);return c?`<button class="linkbtn" data-go="${k}">${c.name.split(" ")[0]}${c.alive?"":" †"}</button>`:null;}).filter(Boolean).join(", ");
+  el.innerHTML=`
+  <div class="phead">
+    <div class="pname">${p.name}</div>
+    <div class="psub ${p.alive?"":"dead"}">
+      ${p.alive?`age ${p.age} · ${reg.adj} · ${j?j.n:(p.age<p.workAge?"still studying":"no work")}`
+               :`${p.born}–${p.died}, died at ${p.age} ${p.cause}`}
+    </div>
+    <div class="chips">${traitWord(p).map(w=>`<span class="chip">${w}</span>`).join("")}
+      <span class="chip">${EDU[p.eduLvl]}</span>
+      <span class="chip">born ${p.origin>0.95?"comfortable":p.origin>0.55?"getting by":"with nothing"}</span>
+      ${p.gen===1?`<span class="chip" style="border-color:var(--cyan);color:var(--cyan)">from ${ORIGINS[p.orig].short}</span>`
+        :p.gen===2?`<span class="chip" style="border-color:var(--cyan);color:var(--cyan)">second generation · ${ORIGINS[p.orig].short}</span>`:``}
+      ${p.status===2?`<span class="chip" style="border-color:var(--rust);color:var(--rust)">undocumented</span>`
+        :p.natzd?`<span class="chip" style="border-color:var(--moss);color:var(--moss)">naturalized</span>`
+        :p.status===1?`<span class="chip">lawful resident</span>`:``}
+      ${p.age>=18&&!p.insured?`<span class="chip" style="border-color:var(--rust);color:var(--rust)">uninsured</span>`:``}
+      <span class="chip">${RACES[p.race].n}</span></div>
+  </div>
+
+  <div class="eyebrow">WHERE THEY STAND</div>
+  <div class="mgrid">
+    <div><div class="k">WEALTH</div><div class="v">${money(p.wealth)}</div></div>
+    <div><div class="k">VS REGIONAL MEDIAN</div><div class="v" style="color:${rank>1?'var(--moss)':'var(--rust)'}">${rank.toFixed(rank<10?2:0)}×</div></div>
+    <div><div class="k">INCOME / YEAR</div><div class="v">${money(p.income)}</div></div>
+    <div><div class="k">STANDING</div><div class="v">${Math.round(p.prestige)}</div></div>
+    <div><div class="k">FRIENDS</div><div class="v">${p.friends}</div></div>
+    <div><div class="k">CHILDREN</div><div class="v">${p.kids.length}</div></div>
+    ${p.gen===1?`<div><div class="k">YEARS IN THE US</div><div class="v">${Math.max(0,YEAR-p.arrived)}</div></div>
+    <div><div class="k">ENGLISH</div><div class="v">${Math.round(p.english)}</div></div>`:``}
+  </div>
+  ${p.gen===1?`<div class="note" style="font-size:12.5px;margin-top:8px">Earning ${Math.round((1-immigrantWageFactor(p))*100)}% below what the same work pays a US-born worker. That gap shrinks with every year here.</div>`:``}
+
+  <div class="eyebrow">HOW IT FEELS</div>
+  ${bar("Mood right now",p.mood,"amber",p.setpoint)}
+  ${bar("Life satisfaction",p.sat,"moss")}
+  ${bar("Health",p.health,p.health<35?"rust":"")}
+  <div class="note" style="font-size:12.5px;margin-top:4px">The thin line is their baseline — where mood returns to no matter what happens.</div>
+
+  <div class="eyebrow">WHO THEY ARE</div>
+  ${TRAITS.map(([k,n])=>bar(n,p.t[k],TCOL[k])).join("")}
+
+  <div class="eyebrow">WHO THEY HAVE</div>
+  <div class="rel"><span>partner</span>${partner?`<button class="linkbtn" data-go="${partner.id}">${partner.name}</button>`:"<span>—</span>"}</div>
+  <div class="rel"><span>children</span><div>${kidLinks||"<span>—</span>"}</div></div>
+  <div class="rel"><span>mother / father</span><div>${
+    [p.mum,p.dad].map(x=>{const q=people.get(x);return q?`<button class="linkbtn" data-go="${x}">${q.name.split(" ")[0]}${q.alive?"":" †"}</button>`:null;}).filter(Boolean).join(" · ")||"<span>unrecorded</span>"}</div></div>
+
+  <div class="eyebrow">EVERYTHING THAT HAPPENED</div>
+  <div id="log">${rows||'<div class="empty">Too young for a story yet.</div>'}</div>`;
+  el.scrollTop=keepScroll;
+  el.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
+    selPerson=+b.dataset.go; lastPersonSig=""; renderPerson(); el.scrollTop=0;
+  }));
+}
+
+let lastRegionSig="";
+function renderRegion(){
+  const el=document.getElementById("pane-region");
+  if(selReg<0){ el.innerHTML=`<div class="empty">Pick a division on the map.</div>`; lastRegionSig=""; return; }
+  const rsig=selReg+"|"+YEAR;
+  if(rsig===lastRegionSig) return;
+  lastRegionSig=rsig;
+  const r=REGIONS[selReg];
+  const res=[]; let wsum=0,ssum=0,asum=0,jobc={};
+  for(const id of living){ const p=people.get(id); if(p.reg!==selReg)continue;
+    res.push(p); wsum+=p.wealth; ssum+=p.sat; asum+=p.age;
+    if(p.job>=0) jobc[JOBS[p.job].n]=(jobc[JOBS[p.job].n]||0)+1; }
+  const n=res.length||1;
+  const rich=[...res].sort((a,b)=>b.wealth-a.wealth).slice(0,6);
+  const happy=[...res].filter(p=>p.age>20).sort((a,b)=>b.sat-a.sat).slice(0,6);
+  const topJobs=Object.entries(jobc).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const state=r.turmoil>0.3?`<span class="neg">unrest</span>`:r.epidemic>0.2?`<span class="neg">epidemic</span>`
+             :r.boom>1.08?`<span class="pos">boom</span>`:r.boom<0.93?`<span class="neg">downturn</span>`:`steady`;
+  el.innerHTML=`
+  <div class="phead"><div class="pname">${r.name}</div>
+    <div class="psub">${n.toLocaleString()} living · ${state}</div></div>
+  <div class="eyebrow">THE PLACE</div>
+  <div class="mgrid">
+    <div><div class="k">MEDIAN WEALTH</div><div class="v">${money(regMedianCache[selReg])}</div></div>
+    <div><div class="k">MEAN SATISFACTION</div><div class="v">${(ssum/n).toFixed(1)}</div></div>
+    <div><div class="k">MEAN AGE</div><div class="v">${(asum/n).toFixed(1)}</div></div>
+    <div><div class="k">HEALTHCARE REACH</div><div class="v">${Math.round(r.care*100)}%</div></div>
+    <div><div class="k">FOREIGN-BORN</div><div class="v">${(res.filter(q=>q.gen===1).length/n*100).toFixed(1)}%</div></div>
+    <div><div class="k">ARRIVED THIS YEAR</div><div class="v">${r.arrivals}</div></div>
+    <div><div class="k">UNINSURED</div><div class="v">${(res.filter(q=>q.age>=18&&!q.insured).length/Math.max(1,res.filter(q=>q.age>=18).length)*100).toFixed(0)}%</div></div>
+    <div><div class="k">ECONOMY</div><div class="v">${r.boom.toFixed(2)}×</div></div>
+  </div>
+  <div class="eyebrow">COMMONEST WORK</div>
+  <table>${topJobs.map(([k,v])=>`<tr><td>${k}</td><td class="num">${Math.round(v/n*100)}%</td></tr>`).join("")}</table>
+  <div class="eyebrow">WEALTHIEST HERE</div>
+  <table><tr><th>NAME</th><th>AGE</th><th style="text-align:right">WEALTH</th></tr>
+  ${rich.map(p=>`<tr data-go="${p.id}"><td>${p.name}</td><td class="num">${p.age}</td><td class="num">${money(p.wealth)}</td></tr>`).join("")}</table>
+  <div class="eyebrow">MOST SATISFIED HERE</div>
+  <table><tr><th>NAME</th><th>AGE</th><th style="text-align:right">SAT.</th></tr>
+  ${happy.map(p=>`<tr data-go="${p.id}"><td>${p.name}</td><td class="num">${p.age}</td><td class="num">${p.sat.toFixed(0)}</td></tr>`).join("")}</table>
+  <div class="note" style="margin-top:18px">These two tables rarely share a name. That is the whole question, in miniature.</div>`;
+  el.querySelectorAll("[data-go]").forEach(tr=>tr.addEventListener("click",()=>{
+    selPerson=+tr.dataset.go; lastPersonSig=""; showTab("person");
+  }));
+}
+/* ---------- findings: what the completed lives actually say ---------- */
+const PREDICTORS=[["open","OPEN"],["consc","CONSC"],["extra","EXTRA"],["agree","AGREE"],["neuro","NEURO"]];
+const OUTCOMES=[
+  {k:"wealth", n:"Wealth at death", f:a=>Math.log10(Math.max(1,a.peak))},
+  {k:"sat",    n:"Mean life satisfaction", f:a=>a.sat},
+  {k:"age",    n:"Lifespan", f:a=>a.age},
+  {k:"prest",  n:"Standing", f:a=>a.prestige},
+  {k:"kin",    n:"Children + friends", f:a=>a.kids+a.friends},
+];
+function pearson(xs,ys){
+  const n=xs.length; if(n<25) return NaN;
+  let mx=0,my=0; for(let i=0;i<n;i++){mx+=xs[i];my+=ys[i];} mx/=n;my/=n;
+  let sxy=0,sxx=0,syy=0;
+  for(let i=0;i<n;i++){const a=xs[i]-mx,b=ys[i]-my;sxy+=a*b;sxx+=a*a;syy+=b*b;}
+  return sxx&&syy?sxy/Math.sqrt(sxx*syy):NaN;
+}
+let corrCache=null, corrAt=-1, withinRegion=false;
+/* z-score inside each region, so the comparison is between people who
+   started in the same place rather than between countries */
+function deregion(vals,regs){
+  const sum={},cnt={},ss={};
+  for(let i=0;i<vals.length;i++){ const r=regs[i]; sum[r]=(sum[r]||0)+vals[i]; cnt[r]=(cnt[r]||0)+1; }
+  for(const r in sum) sum[r]/=cnt[r];
+  for(let i=0;i<vals.length;i++){ const r=regs[i]; ss[r]=(ss[r]||0)+(vals[i]-sum[r])**2; }
+  const sd={}; for(const r in ss) sd[r]=Math.sqrt(ss[r]/Math.max(1,cnt[r]-1))||1;
+  return vals.map((v,i)=>(v-sum[regs[i]])/sd[regs[i]]);
+}
+function computeCorr(){
+  const adults=archive.filter(a=>a.age>=30);
+  if(adults.length<25) return null;
+  const regs=adults.map(a=>a.reg);
+  const cols={};
+  for(const [k] of PREDICTORS) cols[k]=adults.map(a=>a.t[k]);
+  cols.origin=adults.map(a=>a.origin);
+  cols.apt=adults.map(a=>a.t.apt);
+  const out={};
+  for(const o of OUTCOMES){
+    let ys=adults.map(o.f);
+    let use=cols;
+    if(withinRegion){
+      ys=deregion(ys,regs);
+      use={}; for(const k in cols) use[k]=deregion(cols[k],regs);
+    }
+    out[o.k]={};
+    for(const key of Object.keys(use)) out[o.k][key]=pearson(use[key],ys);
+  }
+  return {out,n:adults.length,adults};
+}
+function heatColor(r){
+  if(isNaN(r)) return "#0C1322";
+  const a=Math.min(1,Math.abs(r)/0.45);
+  return r>=0 ? `rgba(126,179,106,${0.10+a*0.72})` : `rgba(201,86,63,${0.10+a*0.72})`;
+}
+let scX="consc", scY="wealth";
+function renderFindings(force){
+  const el=document.getElementById("pane-findings");
+  const stale = force || !corrCache || Math.abs(archive.length-corrAt)>150;
+  const c = stale ? computeCorr() : corrCache;
+  if(stale){ corrCache=c; corrAt=archive.length; }
+  if(!c){
+    el.innerHTML=`<div class="empty">Not enough finished lives yet. Statistics need people to reach the end. Run the clock at 12× for a minute and come back.</div>`;
+    return;
+  }
+  const rows=[["consc","CONSC"],["extra","EXTRA"],["agree","AGREE"],["neuro","NEURO"],["open","OPEN"],["apt","APTITUDE"],["origin","BIRTH LUCK"]];
+  const heat=`<div class="pickrow" style="margin-bottom:10px">
+    <button id="scopeBtn" style="border:1px solid var(--edge-hi);padding:6px 10px;font-size:8px;color:${withinRegion?'var(--amber)':'var(--bone-dim)'}">
+      ${withinRegion?"COMPARING PEOPLE WITHIN THE SAME REGION":"COMPARING EVERYONE, WORLDWIDE"}</button>
+  </div><div class="heat">
+    <div class="ch"></div>${OUTCOMES.map(o=>`<div class="ch">${o.n.split(" ")[0].toUpperCase()}</div>`).join("")}
+    ${rows.map(([k,n])=>`<div class="rh">${n}</div>`+OUTCOMES.map(o=>{
+      const r=c.out[o.k][k];
+      return `<div class="cell" style="background:${heatColor(r)}">${isNaN(r)?"–":(r>=0?"+":"−")+Math.abs(r).toFixed(2)}</div>`;
+    }).join("")).join("")}
+  </div>`;
+
+  // the honest framing: how much is left over
+  const best={};
+  for(const o of OUTCOMES){
+    let bk=null,bv=0;
+    for(const [k] of PREDICTORS){ const r=c.out[o.k][k]; if(!isNaN(r)&&Math.abs(r)>Math.abs(bv)){bv=r;bk=k;} }
+    best[o.k]={k:bk,r:bv};
+  }
+  const summary=OUTCOMES.map(o=>{
+    const b=best[o.k]; if(!b.k) return "";
+    const name=PREDICTORS.find(p=>p[0]===b.k)[1].toLowerCase();
+    const r2=(b.r*b.r*100).toFixed(1);
+    return `<tr><td>${o.n}</td><td>${b.r>0?"":"low "}${name}</td><td class="num">${r2}%</td></tr>`;
+  }).join("");
+
+  el.innerHTML=`
+  <div class="eyebrow">CORRELATIONS ACROSS ${c.n.toLocaleString()} COMPLETED LIVES</div>
+  ${heat}
+  <div class="note" style="margin-top:12px">Green means the trait went with more of that outcome. Anything under ±0.10 is noise.
+  ${withinRegion?"Region is held constant here, so this is what personality does among people who started in the same society."
+   :"This pools the whole world, so BIRTH LUCK mostly measures which region someone was born into. Click the button above to hold region constant."}</div>
+
+  <div class="eyebrow">STRONGEST PERSONALITY PREDICTOR, AND WHAT IT EXPLAINS</div>
+  <table><tr><th>OUTCOME</th><th>BEST TRAIT</th><th style="text-align:right">VARIANCE</th></tr>${summary}</table>
+  <div class="note" style="margin-top:12px">The right column is the honest one. Even the winning trait usually explains a single-digit share of the outcome. Birth circumstance and plain luck take the rest — which is the finding, not a bug.</div>
+
+  <div class="eyebrow">PLOT ANY TWO</div>
+  <div class="pickrow">
+    <select id="scX">${rows.map(([k,n])=>`<option value="${k}" ${k===scX?"selected":""}>${n}</option>`).join("")}</select>
+    <select id="scY">${OUTCOMES.map(o=>`<option value="${o.k}" ${o.k===scY?"selected":""}>${o.n}</option>`).join("")}</select>
+  </div>
+  <canvas id="scatter" width="368" height="190"></canvas>
+  <div class="note" style="margin-top:8px" id="scNote"></div>
+
+  <div class="eyebrow">BY RACIAL CATEGORY</div>
+  ${raceTable()}
+  <div class="note" style="margin-top:12px">Race is not a trait of anyone in this model. It is four penalties the modelled institutions apply — at hiring, at inheritance, at the insurer, and in the life table — each taken from published estimates and each set to zero by one slider in RULES. Turn all four off, start a new run, and these rows converge. That comparison is the reason this is in here.</div>
+
+  <div class="eyebrow">BY GENERATION</div>
+  ${genTable()}
+  <div class="note" style="margin-top:12px">Nothing in the code gives the second generation a bonus. What it gives them is the place their parents chose — arrivals settle where opportunity is, and their children are raised there. That is the whole mechanism.</div>
+
+  <div class="eyebrow">LONGEST LIVES ON RECORD</div>
+  <table><tr><th>NAME</th><th>YEARS</th><th style="text-align:right">SAT.</th></tr>
+  ${[...archive].sort((a,b)=>b.age-a.age).slice(0,6).map(a=>
+    `<tr data-arch="${a.id}"><td>${a.name}</td><td class="num">${a.age}</td><td class="num">${a.sat.toFixed(0)}</td></tr>`).join("")}</table>
+
+  <div class="eyebrow">MOST CONTENTED LIVES ON RECORD</div>
+  <table><tr><th>NAME</th><th>AGE</th><th style="text-align:right">SAT.</th></tr>
+  ${[...archive].filter(a=>a.age>45).sort((a,b)=>b.sat-a.sat).slice(0,6).map(a=>
+    `<tr data-arch="${a.id}"><td>${a.name}</td><td class="num">${a.age}</td><td class="num">${a.sat.toFixed(0)}</td></tr>`).join("")}</table>
+
+  <div class="eyebrow">RICHEST LIVES ON RECORD</div>
+  <table><tr><th>NAME</th><th>AGE</th><th style="text-align:right">PEAK</th></tr>
+  ${[...archive].sort((a,b)=>b.peak-a.peak).slice(0,6).map(a=>
+    `<tr data-arch="${a.id}"><td>${a.name}</td><td class="num">${a.age}</td><td class="num">${money(a.peak)}</td></tr>`).join("")}</table>`;
+
+  document.getElementById("scopeBtn").onclick=()=>{ withinRegion=!withinRegion; renderFindings(true); };
+  document.getElementById("scX").onchange=e=>{scX=e.target.value;drawScatter(c);};
+  document.getElementById("scY").onchange=e=>{scY=e.target.value;drawScatter(c);};
+  el.querySelectorAll("[data-arch]").forEach(tr=>tr.addEventListener("click",()=>{
+    const a=archive.find(x=>x.id===+tr.dataset.arch); if(!a) return;
+    if(!people.has(a.id)) people.set(a.id,archiveToPerson(a));
+    selPerson=a.id; lastPersonSig=""; showTab("person");
+  }));
+  drawScatter(c);
+}
+function raceTable(){
+  const done=archive.filter(a=>a.age>=35);
+  const rows=RACES.map(R=>{
+    const set=done.filter(a=>a.race===R.id);
+    if(set.length<60) return `<tr><td>${R.n}</td><td class="num">${set.length}</td><td colspan="3" class="num">too few lives to report</td></tr>`;
+    const men=set.filter(a=>a.sex==="m"), wom=set.filter(a=>a.sex==="f");
+    const mm=g=>g.length?medianOf(g.map(a=>a.peak)):0;
+    return `<tr><td>${R.n}</td><td class="num">${set.length}</td>
+      <td class="num">${money(mm(set))}</td>
+      <td class="num">${men.length&&wom.length?(mm(men)/Math.max(1,mm(wom))).toFixed(2)+"×":"–"}</td>
+      <td class="num">${(set.reduce((x,a)=>x+a.age,0)/set.length).toFixed(1)}</td></tr>`;
+  }).join("");
+  return `<table><tr><th>GROUP</th><th style="text-align:right">N</th><th style="text-align:right">MEDIAN PEAK</th>
+    <th style="text-align:right">MEN÷WOMEN</th><th style="text-align:right">LIFESPAN</th></tr>${rows}</table>`;
+}
+function medianOf(a){ if(!a.length) return 0; const b=[...a].sort((x,y)=>x-y); return b[b.length>>1]; }
+function genTable(){
+  const done=archive.filter(a=>a.age>=35);
+  const rows=[[1,"Foreign-born"],[2,"Second generation"],[3,"Third generation +"]].map(([g,label])=>{
+    const set=done.filter(a=>a.gen===g);
+    if(set.length<25) return `<tr><td>${label}</td><td colspan="4" class="num">not enough finished lives yet</td></tr>`;
+    const m=k=>set.reduce((x,a)=>x+a[k],0)/set.length;
+    return `<tr><td>${label}</td><td class="num">${set.length}</td>
+      <td class="num">${money(medianOf(set.map(a=>a.peak)))}</td>
+      <td class="num">${(set.filter(a=>a.eduLvl>=2).length/set.length*100).toFixed(0)}%</td>
+      <td class="num">${m('age').toFixed(1)}</td></tr>`;
+  }).join("");
+  return `<table><tr><th>GROUP</th><th style="text-align:right">N</th><th style="text-align:right">MEDIAN PEAK</th>
+    <th style="text-align:right">DEGREE</th><th style="text-align:right">LIFESPAN</th></tr>${rows}</table>`;
+}
+function archiveToPerson(a){
+  return {...a, alive:false, t:a.t, mood:a.sat, sat:a.sat, setpoint:a.sat, health:0,
+    income:0, friends:a.friends, kids:new Array(a.kids).fill(0).map((_,i)=>-1-i),
+    partner:0, mum:0, dad:0, job:a.job, eduLvl:a.eduLvl, prestige:a.prestige,
+    wealth:a.wealth, reg:a.reg, log:a.log, cause:a.cause, origin:a.origin, age:a.age};
+}
+function drawScatter(c){
+  const cvs=document.getElementById("scatter"); if(!cvs) return;
+  const g=cvs.getContext("2d");
+  g.fillStyle="#070B14"; g.fillRect(0,0,cvs.width,cvs.height);
+  const o=OUTCOMES.find(x=>x.k===scY);
+  const pts=c.adults.map(a=>({
+    x: scX==="origin"?a.origin*60 : scX==="apt"?a.t.apt : a.t[scX],
+    y: o.f(a)
+  }));
+  if(!pts.length) return;
+  let xmin=1e9,xmax=-1e9,ymin=1e9,ymax=-1e9;
+  for(const p of pts){ if(p.x<xmin)xmin=p.x; if(p.x>xmax)xmax=p.x; if(p.y<ymin)ymin=p.y; if(p.y>ymax)ymax=p.y; }
+  const W=cvs.width,H=cvs.height,PAD=8;
+  g.fillStyle="rgba(111,168,206,0.42)";
+  const step=Math.max(1,Math.floor(pts.length/2600));
+  for(let i=0;i<pts.length;i+=step){
+    const p=pts[i];
+    const x=PAD+(p.x-xmin)/(xmax-xmin||1)*(W-PAD*2);
+    const y=H-PAD-(p.y-ymin)/(ymax-ymin||1)*(H-PAD*2);
+    g.fillRect(x|0,y|0,2,2);
+  }
+  // fit line
+  const r=pearson(pts.map(p=>p.x),pts.map(p=>p.y));
+  const mx=pts.reduce((s,p)=>s+p.x,0)/pts.length, my=pts.reduce((s,p)=>s+p.y,0)/pts.length;
+  let sxy=0,sxx=0; for(const p of pts){sxy+=(p.x-mx)*(p.y-my);sxx+=(p.x-mx)**2;}
+  const slope=sxx?sxy/sxx:0;
+  g.strokeStyle="#E8B33C"; g.lineWidth=1.5; g.beginPath();
+  const yA=my+slope*(xmin-mx), yB=my+slope*(xmax-mx);
+  g.moveTo(PAD, H-PAD-(yA-ymin)/(ymax-ymin||1)*(H-PAD*2));
+  g.lineTo(W-PAD, H-PAD-(yB-ymin)/(ymax-ymin||1)*(H-PAD*2));
+  g.stroke();
+  const note=document.getElementById("scNote");
+  if(note) note.textContent = `r = ${r.toFixed(3)}. The cloud is the point: at any value on the left axis, almost every outcome is still available.`;
+}
+
+/* ---------- rules ---------- */
+const SLIDERS=[
+  ["luck","How much is luck", "Scales every random draw: pay swings, accidents, windfalls, market returns.",0,2.5],
+  ["traitPay","Personality → earnings","How strongly the five traits move income and job access.",0,2.5],
+  ["originPay","Birth → earnings","How strongly the family you were born into moves schooling and job access.",0,2.5],
+  ["heredity","Trait heritability","Share of a child's personality drawn from their parents rather than the population.",0,0.95],
+  ["inheritance","Wealth passed down","Share of a parent's wealth that reaches their children.",0,1],
+  ["treadmill","Hedonic treadmill","How fast mood returns to a person's baseline after anything happens.",0.02,0.95],
+  ["relative","Satisfaction is relative","At 0, satisfaction tracks absolute wealth. At 2, only rank against neighbours matters.",0,2],
+  ["migration","Arrivals per year","Share of the population arriving from abroad each year. 0.0035 puts the foreign-born share near its real level.",0,0.015],
+  ["settleBias","Immigrants pick opportunity","How hard arrivals select high-mobility divisions. Set this to 0 and the second generation's advantage should disappear.",0,3],
+  ["arrivalGap","Size of the arrival wage gap","How far below comparable US-born pay a new arrival starts. The gap closes with years in the country either way.",0,2],
+  ["undocShare","Share arriving without papers","Scales the undocumented fraction of every stream.",0,2],
+  ["enforcement","Removal pressure","How often people without papers are detained and removed.",0,4],
+  ["raceWealth","Inherited wealth gap","Scales the gap in wealth people are born into. At 1, median household net worth by race matches the 2022 Survey of Consumer Finances.",0,2],
+  ["raceHiring","Hiring discrimination","Scales the callback gap on identical resumes. At 1, White applicants get 36% more callbacks than Black and 24% more than Latino applicants, per Quillian et al. 2017.",0,2],
+  ["raceHealth","Health and mortality gap","Scales differences in coverage, infant mortality and adult mortality. At 1, life expectancy by group matches CDC 2023.",0,2],
+  ["raceMobility","Employment gap, men only","Scales the extra job-loss and wage penalty applied to Black and Native American men. Chetty et al. find the income gap conditional on parent income is entirely a male gap.",0,2],
+];
+function renderRules(){
+  document.getElementById("pane-rules").innerHTML=`
+  <div class="note" style="font-style:normal;color:var(--bone);font-size:15px;margin-bottom:18px">
+    Nothing here was discovered. Division parameters come from published Census and CDC figures, and the four race sliders are
+    calibrated to specific published estimates — the Survey of Consumer Finances, the Quillian hiring meta-analysis, CDC life
+    tables, and Chetty et al. on intergenerational mobility. Everything else is an assumption written into the code.
+  </div>
+  <div class="note" style="font-style:normal;color:var(--bone-dim);font-size:13.5px;margin-bottom:18px;border-left:2px solid var(--edge-hi);padding-left:10px">
+    The four race sliders are structural: they change what employers, insurers and inherited wealth do to a person, never what
+    the person is. Setting all four to zero and starting a new run gives you the counterfactual — the same people, the same
+    traits, the same luck, without the machinery.
+  </div>
+  ${SLIDERS.map(([k,n,d,min,max])=>`
+    <div class="slider">
+      <label for="s_${k}">${n} <b id="v_${k}">${RULES[k].toFixed(2)}</b></label>
+      <input type="range" id="s_${k}" min="${min}" max="${max}" step="0.01" value="${RULES[k]}">
+      <div class="note" style="font-size:12px;margin-top:4px">${d}</div>
+    </div>`).join("")}
+  <div class="eyebrow">RUN</div>
+  <button id="reseed" style="border:1px solid var(--edge-hi);padding:9px 14px;font-size:8px;color:var(--amber);width:100%">START A NEW RUN WITH THESE RULES</button>
+  <div class="note" style="margin-top:10px">Changing a slider affects everyone from the next year onward. Starting a new world clears the archive so the statistics are clean.</div>`;
+  for(const [k] of SLIDERS){
+    const s=document.getElementById("s_"+k);
+    s.addEventListener("input",()=>{ RULES[k]=+s.value; document.getElementById("v_"+k).textContent=(+s.value).toFixed(2); });
+  }
+  document.getElementById("reseed").addEventListener("click",()=>{
+    people.clear(); living.length=0; archive.length=0; feedLines.length=0;
+    REGIONS.forEach(r=>{r.pop=0;r.boom=1;r.turmoil=0;r.epidemic=0;});
+    NEXT_ID=1; births=0; deaths=0; departures=0; YEAR=2025; selPerson=0; corrAt=-1;
+    seedWorld(5000); buildCrowd(); refreshTop(); pushFeed("A new run begins.",true); refreshPanes(true);
+  });
+}
+
+/* ============================================================
+   8. START
+   ============================================================ */
+resize(); addEventListener("resize",()=>{resize(); if(mode==="region") buildCrowd();});
+seedWorld(5000);
+refreshTop();
+pushFeed("2025. Five thousand people across nine Census divisions, none of whom chose where they started.",true);
+renderPerson(); renderRules();
+requestAnimationFrame(t=>{lastT=t;frame(t);});
+</script>
+</body>
+</html>
